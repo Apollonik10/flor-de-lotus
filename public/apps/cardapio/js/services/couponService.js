@@ -2,36 +2,52 @@
 
 /* ═══════════════════════════════════════════════════
    couponService.js — Serviço de Cupons de Desconto
-   Fase 6 — Validação e aplicação de cupons
+   Fase 0 (2026-12-13): validação e uso só via RPC,
+   nas assinaturas reais do banco (antes o cliente
+   chamava parâmetros que não existiam e o cupom
+   nunca validava). A tabela coupons não é mais
+   legível pelo cliente.
 ═══════════════════════════════════════════════════ */
 
 import { getSupabase, getDeviceId } from '../db.js';
 
 /**
- * Valida e aplica um cupom de desconto.
- * @param {string} code - Código do cupom
- * @param {number} orderValue - Valor total do pedido
- * @returns {Promise<{valid: boolean, discount?: number, newTotal?: number, error?: string}>}
+ * Valida um cupom para o valor do pedido.
+ * @returns {Promise<{valid:boolean, code?:string, discount?:number,
+ *                    discount_type?:string, discount_value?:number,
+ *                    error?:string}>}
+ *          discount = valor do desconto em R$
  */
 export async function validateCoupon(code, orderValue) {
   if (!code || !orderValue) {
     return { valid: false, error: 'Código e valor obrigatórios' };
   }
 
+  const normalized = code.trim().toUpperCase();
+
   try {
-    const { data, error } = await getSupabase()
-      .rpc('apply_coupon', {
-        p_code: code.trim().toUpperCase(),
-        p_device_id: getDeviceId(),
-        p_order_value: orderValue
-      });
+    const { data, error } = await getSupabase().rpc('apply_coupon', {
+      p_coupon_code: normalized,
+      p_order_total: orderValue,
+    });
 
     if (error) {
       console.warn('[coupon] validate error:', error.message);
       return { valid: false, error: 'Erro ao validar cupom' };
     }
 
-    return data;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row?.valid) {
+      return { valid: false, error: row?.message || 'Cupom inválido' };
+    }
+
+    return {
+      valid:          true,
+      code:           normalized,
+      discount:       Number(row.discount_value) || 0,
+      discount_type:  'percent',
+      discount_value: row.discount_percent,
+    };
   } catch (e) {
     console.warn('[coupon] validate offline:', e.message);
     return { valid: false, error: 'Sem conexão' };
@@ -39,47 +55,21 @@ export async function validateCoupon(code, orderValue) {
 }
 
 /**
- * Registra o uso de um cupom após o pedido ser criado.
- * @param {string} couponId - ID do cupom
- * @param {string} orderId - ID do pedido
+ * Registra o uso do cupom num pedido real deste aparelho.
+ * O servidor confere dono do pedido e cupom aplicado.
  */
-export async function useCoupon(couponId, orderId) {
-  if (!couponId || !orderId) return;
+export async function useCoupon(code, orderId) {
+  if (!code || !orderId) return;
 
   try {
-    const { error } = await getSupabase()
-      .rpc('use_coupon', {
-        p_coupon_id: couponId,
-        p_device_id: getDeviceId(),
-        p_order_id: orderId
-      });
+    const { error } = await getSupabase().rpc('use_coupon', {
+      p_coupon_code: String(code).trim().toUpperCase(),
+      p_order_id:    orderId,
+      p_device_id:   getDeviceId(),
+    });
 
     if (error) console.warn('[coupon] use error:', error.message);
   } catch (e) {
     console.warn('[coupon] use offline:', e.message);
-  }
-}
-
-/**
- * Busca cupons ativos disponíveis.
- * @returns {Promise<Array>}
- */
-export async function fetchActiveCoupons() {
-  try {
-    const { data, error } = await getSupabase()
-      .from('coupons')
-      .select('id, code, discount_percent, discount_amount, min_order_value, valid_until')
-      .eq('active', true)
-      .or('valid_until.is.null,valid_until.gt.now()');
-
-    if (error) {
-      console.warn('[coupon] fetch error:', error.message);
-      return [];
-    }
-
-    return data || [];
-  } catch (e) {
-    console.warn('[coupon] fetch offline:', e.message);
-    return [];
   }
 }

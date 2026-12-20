@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Flor de Lótus — Culinária oriental artesanal com ingredientes frescos e entrega rápida em Cajazeiras, PB." />
+  <meta name="description" content="Flor de Lótus — sushi delivery na Vila Mara, São Paulo. Fechado no momento, de mudança para São Paulo: reabrimos em breve." />
   <meta http-equiv="Content-Security-Policy" content="
 default-src * data: blob: 'unsafe-inline' 'unsafe-eval';
 img-src * data: blob:;
@@ -289,6 +289,13 @@ connect-src *;
       filter:brightness(.9); transition:filter .4s,transform .4s;
     }
     #pratos-carousel .splide__slide:hover img { filter:brightness(1.06); transform:scale(1.02); }
+    .splide__slide { position:relative; }
+    .slide-name {
+      position:absolute; left:1rem; bottom:1rem; z-index:2;
+      font-family:var(--font-display); font-size:1.35rem; font-weight:600;
+      letter-spacing:.03em; color:var(--white-soft);
+      text-shadow:0 2px 14px rgba(0,0,0,.85);
+    }
     #pratos-carousel .splide__arrows { display:none; }
     #pratos-carousel .splide__pagination__page { background:rgba(245,245,245,.12); width:20px; height:2px; border-radius:1px; transition:background .3s,width .3s; }
     #pratos-carousel .splide__pagination__page.is-active { background:var(--lotus-pink-dark); width:36px; }
@@ -439,6 +446,8 @@ connect-src *;
     ═══════════════════════════════════════════ */
     .wa-float { position:fixed; bottom:24px; right:24px; z-index:999; width:54px; height:54px; border-radius:50%; background:var(--green-wa); display:flex; align-items:center; justify-content:center; text-decoration:none; box-shadow:0 6px 24px rgba(37,211,102,.4); transition:transform .25s; }
     .wa-float i { font-size:1.6rem; color:#fff; }
+    .ig-float { background:linear-gradient(45deg,#c64dcc,#d62828); box-shadow:0 6px 24px rgba(198,77,204,.4); }
+    .ig-float::before { background:#c64dcc; }
     .wa-float:active { transform:scale(.93); }
     .wa-float::before { content:''; position:absolute; inset:0; border-radius:50%; background:var(--green-wa); animation:waPulse 2.4s ease-out infinite; z-index:-1; }
     @keyframes waPulse { 0%{transform:scale(1);opacity:.6} 70%{transform:scale(1.6);opacity:0} 100%{transform:scale(1.6);opacity:0} }
@@ -480,8 +489,9 @@ connect-src *;
     <a href="#topo" class="nav-brand">Flor de <em>Lótus</em></a>
     <ul class="menu" role="list">
       <li><a href="#topo">Home</a></li>
+      <li><a href="apps/cardapio/">Cardápio</a></li>
       <li><a href="#nossa-historia">Nossa História</a></li>
-      <li><a href="#experiencia">Curiosidades</a></li>
+      <li><a href="#experiencia">Experiência</a></li>
       <li><a href="#contact">Fale Conosco</a></li>
     </ul>
   </nav>
@@ -489,7 +499,7 @@ connect-src *;
   <!-- HEADER / HERO ─────────────────────────────────────── -->
   <header class="site-header" id="topo">
     <div class="hero-content">
-      <p class="hero-eyebrow">Cajazeiras, PB</p>
+      <p class="hero-eyebrow">Vila Mara, São Paulo</p>
       <h1 class="hero-title">
         Sushi artesanal feito na hora, com ingredientes <em>frescos</em>
       </h1>
@@ -498,12 +508,12 @@ connect-src *;
         e em uma experiência que vai além do prato.
       </p>
       <div class="hero-actions">
-        <a href="apps/cardapio/register.html?install=1" class="btn-primary">
-          <i class="fas fa-download" aria-hidden="true"></i> Baixar Cardápio
+        <a href="apps/cardapio/" class="btn-primary">
+          <i class="fas fa-utensils" aria-hidden="true"></i> Ver Cardápio
         </a>
         <p class="delivery-pill">
 
-          <i class="fas fa-motorcycle" aria-hidden="true"></i> Entregamos para toda Cajazeiras
+          <i class="fas fa-clock" aria-hidden="true"></i> Fechado no momento — de mudança para São Paulo, reabrimos em breve
         </p>
       </div>
     </div>
@@ -524,19 +534,19 @@ connect-src *;
       <div class="splide" id="pratos-carousel" aria-label="Pratos em destaque">
         <div class="splide__track">
           <ul class="splide__list">
-            <li class="splide__slide"><img src="assets/images/bento.jpg"       alt="Bento Oriental"  loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/trak-dragon.png" alt="Trak Dragon"     loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/kane-shake.png"  alt="Kane Shake"      loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/supremo.png"     alt="Supremo"         loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/carpaccio.png"   alt="Carpaccio"       loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/temaki-hot.jpg"  alt="Temaki Hot"      loading="lazy"></li>
-            <li class="splide__slide"><img src="assets/images/ceviche.png"     alt="Ceviche"         loading="lazy"></li>
+            <li class="splide__slide"><img src="assets/images/bento.jpg" alt="Bento" loading="lazy"><span class="slide-name">Bento</span></li>
+            <li class="splide__slide"><img src="assets/images/trak-dragon.png" alt="Trak Dragon" loading="lazy"><span class="slide-name">Trak Dragon</span></li>
+            <li class="splide__slide"><img src="assets/images/kane-shake.png" alt="Kani Shake" loading="lazy"><span class="slide-name">Kani Shake</span></li>
+            <li class="splide__slide"><img src="assets/images/supremo.png" alt="Lótus Supremo" loading="lazy"><span class="slide-name">Lótus Supremo</span></li>
+            <li class="splide__slide"><img src="assets/images/carpaccio.png" alt="Carpaccio" loading="lazy"><span class="slide-name">Carpaccio</span></li>
+            <li class="splide__slide"><img src="assets/images/temaki.jpg" alt="Temaki" loading="lazy"><span class="slide-name">Temaki</span></li>
+            <li class="splide__slide"><img src="assets/images/ceviche.png" alt="Ceviche" loading="lazy"><span class="slide-name">Ceviche</span></li>
           </ul>
         </div>
       </div>
 
       <div class="dishes-cta">
-        <a href="apps/cardapio/register.html?install=1" class="btn-primary reveal d1"><i class="fas fa-download" aria-hidden="true"></i> Baixar Cardápio</a>
+        <a href="apps/cardapio/" class="btn-primary reveal d1"><i class="fas fa-utensils" aria-hidden="true"></i> Ver Cardápio</a>
       </div>
     </section>
 
@@ -552,12 +562,12 @@ connect-src *;
         <div class="splide reveal d2" id="combinados-carousel" aria-label="Combinados disponíveis">
           <div class="splide__track">
             <ul class="splide__list">
-              <li class="splide__slide"><img src="assets/images/combos/40variados.jpg" alt="Combinado 40 Variados" loading="lazy"></li>
-              <li class="splide__slide"><img src="assets/images/combos/chef.jpg"       alt="Combinado Chef"        loading="lazy"></li>
-              <li class="splide__slide"><img src="assets/images/combos/delicia.jpg"    alt="Combinado Delícia"     loading="lazy"></li>
-              <li class="splide__slide"><img src="assets/images/combos/felicidade.png" alt="Combinado Felicidade"  loading="lazy"></li>
-              <li class="splide__slide"><img src="assets/images/combos/maravilha.png"  alt="Combinado Maravilha"   loading="lazy"></li>
-              <li class="splide__slide"><img src="assets/images/combos/omega.jpg"      alt="Combinado Ômega"       loading="lazy"></li>
+              <li class="splide__slide"><img src="assets/images/combos/40variados.jpg" alt="40 Variados" loading="lazy"><span class="slide-name">40 Variados</span></li>
+              <li class="splide__slide"><img src="assets/images/combos/chef.jpg" alt="Combo do Chef" loading="lazy"><span class="slide-name">Combo do Chef</span></li>
+              <li class="splide__slide"><img src="assets/images/combos/delicia.jpg" alt="Lótus Delícia" loading="lazy"><span class="slide-name">Lótus Delícia</span></li>
+              <li class="splide__slide"><img src="assets/images/combos/felicidade.png" alt="Combo Felicidade" loading="lazy"><span class="slide-name">Combo Felicidade</span></li>
+              <li class="splide__slide"><img src="assets/images/combos/maravilha.png" alt="Combo Maravilha" loading="lazy"><span class="slide-name">Combo Maravilha</span></li>
+              <li class="splide__slide"><img src="assets/images/combos/reserva.jpg" alt="Combo Reserva" loading="lazy"><span class="slide-name">Combo Reserva</span></li>
             </ul>
           </div>
         </div>
@@ -584,14 +594,15 @@ connect-src *;
       </div>
     </section>
 
-    <!-- CTA WHATSAPP ─────────────────────────────────────── -->
-    <div class="wa-cta-section" role="complementary" aria-label="Pedido via WhatsApp">
-      <h2 class="wa-cta-title reveal">Prefere pedir direto pelo WhatsApp?</h2>
-      <p class="wa-cta-sub reveal d1">Atendimento rápido e personalizado. É só mandar mensagem.</p>
-      <a href="https://wa.me/5583999700469?text=Olá!%20Gostaria%20de%20fazer%20um%20pedido%20%F0%9F%8D%A3"
+    <!-- AVISO MUDANÇA / INSTAGRAM ─────────────────────────────────────── -->
+    <div class="wa-cta-section" role="complementary" aria-label="Aviso de mudança para São Paulo">
+      <h2 class="wa-cta-title reveal">Estamos de mudança para São Paulo 🌸</h2>
+      <p class="wa-cta-sub reveal d1">Fechado no momento — reabrimos em breve na Vila Mara.
+        Acompanhe a reabertura pelo Instagram.</p>
+      <a href="https://www.instagram.com/flordelotusc.oriental"
         class="btn-whatsapp reveal d2" target="_blank" rel="noopener noreferrer"
-        aria-label="Fazer pedido pelo WhatsApp">
-        <i class="fab fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp
+        aria-label="Instagram da Flor de Lótus">
+        <i class="fab fa-instagram" aria-hidden="true"></i> @flordelotusc.oriental
       </a>
     </div>
 
@@ -608,7 +619,7 @@ connect-src *;
           <span class="rule"></span>
           <div class="about-body">
             <p>Minha jornada na culinária oriental começou muito antes de abrir o restaurante — aprendi cada técnica, cada sabor, cada detalhe de apresentação ao lado de grandes mestres da gastronomia japonesa.</p>
-            <p>Há 5 anos fundei o <strong>Flor de Lótus Culinária Oriental</strong>, onde assumi também o papel de proprietário. Desde então, desenvolvi cardápios, participei da inauguração de outras casas e restaurantes, e treinei profissionais que hoje atuam como sushi mans.</p>
+            <p>Há 5 anos fundei o <strong>Flor de Lótus Culinária Oriental</strong>, onde assumi também o papel de proprietário. Desde então, desenvolvi cardápios, participei da inauguração de outras casas e restaurantes, e treinei profissionais que hoje atuam como sushimen.</p>
             <p>Atualmente, meu foco é a excelência: qualidade acima de tudo, atenção absoluta aos detalhes e a entrega de uma experiência que vai além do prato.</p>
           </div>
         </div>
@@ -625,19 +636,19 @@ connect-src *;
 
       <div class="reviews-track" role="list">
 
-        <article class="review-card reveal d1" role="listitem" aria-label="Avaliação de Mariana S.">
+        <article class="review-card reveal d1" role="listitem" aria-label="Avaliação de Ed">
           <div class="review-stars" aria-label="5 estrelas">
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i>
           </div>
           <blockquote class="review-text">  Sou muito tradicionalista nas minhas escolhas, a pessoa pede comida com medo em outros locais e acaba às vezes surpreso negativamente.
-Mas o sushi e o temaki da flor de lótus não deixa a desenhar em nada aos tradicionais restaurantes de João Pessoa
-Estou encantando pelo sabor e pelo cuidado como pedido
+Mas o sushi e o temaki da flor de lótus não deixa a desejar em nada aos tradicionais restaurantes de João Pessoa
+Estou encantado pelo sabor e pelo cuidado com o pedido
 Muito obrigado por tudo
 Estão de parabéns</blockquote>
           <footer class="review-author">
-            <div class="review-avatar" aria-hidden="true">M</div>
+            <div class="review-avatar" aria-hidden="true">E</div>
             <div>
               <strong class="review-name">Ed</strong>
               <span class="review-source"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp</span>
@@ -645,7 +656,7 @@ Estão de parabéns</blockquote>
           </footer>
         </article>
 
-        <article class="review-card reveal d2" role="listitem" aria-label="Avaliação de Rafael L.">
+        <article class="review-card reveal d2" role="listitem" aria-label="Avaliação de Amanda Moura">
           <div class="review-stars" aria-label="5 estrelas">
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
@@ -653,7 +664,7 @@ Estão de parabéns</blockquote>
           </div>
           <blockquote class="review-text">Neste final de ano eu quero parabenizar a vocês que formam essa equipe que faz a alegria da minha casa com refeições de qualidade, o sushi de vocês é sem igual, fico muito feliz em ver meu filho autista se alimentando tão bem quando tem o sushi da Flor de Lotus.</blockquote>
           <footer class="review-author">
-            <div class="review-avatar" aria-hidden="true">R</div>
+            <div class="review-avatar" aria-hidden="true">A</div>
             <div>
               <strong class="review-name">Amanda Moura</strong>
               <span class="review-source"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp</span>
@@ -661,7 +672,7 @@ Estão de parabéns</blockquote>
           </footer>
         </article>
 
-        <article class="review-card reveal d3" role="listitem" aria-label="Avaliação de Ana Paula C.">
+        <article class="review-card reveal d3" role="listitem" aria-label="Avaliação de Larissa">
           <div class="review-stars" aria-label="5 estrelas">
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
@@ -679,23 +690,44 @@ Nós amamos, vcs ganharam novos clientes.</blockquote>
           </footer>
         </article>
         
-         <article class="review-card reveal d3" role="listitem" aria-label="Avaliação de Ana Paula C.">
+         <article class="review-card reveal d3" role="listitem" aria-label="Avaliação de Central Motos">
           <div class="review-stars" aria-label="5 estrelas">
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i><i class="fas fa-star" aria-hidden="true"></i>
             <i class="fas fa-star" aria-hidden="true"></i>
           </div>
-          <blockquote class="review-text">Bom dia, parabéns pelo trabalho de vcs, tudo uma delícia delícia mesmo parabéns e mais sucesso...
+          <blockquote class="review-text">Bom dia, parabéns pelo trabalho de vcs, tudo uma delícia, delícia mesmo parabéns e mais sucesso...
           Amamos!!!</blockquote>
           <footer class="review-author">
             <div class="review-avatar" aria-hidden="true">A</div>
             <div>
-              <strong class="review-name">Central motos</strong>
+              <strong class="review-name">Central Motos</strong>
               <span class="review-source"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram</span>
             </div>
           </footer>
         </article>
 
+      </div>
+    </section>
+
+    <!-- ÁREA DE ENTREGA ─────────────────────────────────────── -->
+    <section class="story-section" id="area-entrega" aria-labelledby="area-title">
+      <div class="story-inner wrap">
+        <div class="reveal-left">
+          <p class="section-tag">Entrega</p>
+          <h2 id="area-title" class="section-heading">Área de<br><em>entrega</em></h2>
+          <span class="rule"></span>
+          <p class="story-body">
+            A Flor de Lótus reabre na <strong>Vila Mara, Zona Leste de São Paulo</strong>
+            (Rua Caruru da Bahia, 49), com entrega na região e retirada no local.
+            Os bairros atendidos e a taxa de entrega serão confirmados na reabertura —
+            acompanhe pelo Instagram
+            <a href="https://www.instagram.com/flordelotusc.oriental" target="_blank" rel="noopener noreferrer">@flordelotusc.oriental</a>.
+          </p>
+          <p class="story-body">
+            Formas de pagamento: débito, crédito, Pix e dinheiro.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -713,35 +745,37 @@ Nós amamos, vcs ganharam novos clientes.</blockquote>
           <h3 class="footer-col-title">Links Rápidos</h3>
           <ul class="footer-list">
             <li><a href="apps/cardapio/">Cardápio Completo</a></li>
-            <li><a href="#">Área de Entrega</a></li>
-            <li><a href="#">Política de Privacidade</a></li>
+            <li><a href="#area-entrega">Área de Entrega</a></li>
+            <li><a href="privacidade.html">Política de Privacidade</a></li>
             <li><a href="#nossa-historia">Sobre Nós</a></li>
           </ul>
         </nav>
         <address>
           <h3 class="footer-col-title">Contato</h3>
-          <p class="footer-contact-item"><i class="fas fa-phone-alt" aria-hidden="true"></i>(83) 99970-0469</p>
-          <p class="footer-contact-item"><i class="fas fa-envelope" aria-hidden="true"></i><a href="mailto:flordelotus@email.com">florlotusoriental@email.com</a></p>
-          <p class="footer-contact-item"><i class="fas fa-map-marker-alt" aria-hidden="true"></i>Cajazeiras, PB</p>
+          <p class="footer-contact-item"><i class="fab fa-whatsapp" aria-hidden="true"></i>WhatsApp em breve — número novo de São Paulo</p>
+          <p class="footer-contact-item"><i class="fas fa-envelope" aria-hidden="true"></i><a href="mailto:florlotusoriental@gmail.com">florlotusoriental@gmail.com</a></p>
+          <p class="footer-contact-item"><i class="fas fa-map-marker-alt" aria-hidden="true"></i>Rua Caruru da Bahia, 49 — Vila Mara, São Paulo/SP · CEP 08081-440</p>
+          <p class="footer-contact-item"><i class="fab fa-instagram" aria-hidden="true"></i><a href="https://www.instagram.com/flordelotusc.oriental" target="_blank" rel="noopener noreferrer">@flordelotusc.oriental</a></p>
         </address>
         <div class="footer-hours">
           <h3 class="footer-col-title">Horário de Funcionamento</h3>
-          <p><strong>Terça a Sexta:</strong> 17:30 – 22:00</p>
-          <p><strong>Sábado e Domingo:</strong> 17:30 – 22:30</p>
+          <p>Fechado no momento — de mudança para São Paulo.</p>
+          <p><strong>Reabertura em breve</strong> na Vila Mara; horário a confirmar.</p>
         </div>
       </div>
       <div class="footer-bottom">
         <p class="footer-copy">&copy; Flor de Lótus Culinária Oriental. Todos os direitos reservados.</p>
-        <p class="footer-copy">Cajazeiras, PB</p>
+        <p class="footer-copy">Vila Mara, São Paulo/SP</p>
       </div>
     </div>
   </footer>
 
-  <!-- WHATSAPP FLUTUANTE -->
-  <a href="https://wa.me/5583999700469?text=Olá!%20Gostaria%20de%20fazer%20um%20pedido%20%F0%9F%8D%A3"
-    class="wa-float" target="_blank" rel="noopener noreferrer" aria-label="Fazer pedido pelo WhatsApp">
-    <i class="fab fa-whatsapp" aria-hidden="true"></i>
-    <span class="wa-tooltip">Pedir agora</span>
+  <!-- INSTAGRAM FLUTUANTE (WhatsApp volta com o número novo de SP) -->
+  <a href="https://www.instagram.com/flordelotusc.oriental"
+    class="wa-float ig-float" target="_blank" rel="noopener noreferrer"
+    aria-label="Instagram da Flor de Lótus">
+    <i class="fab fa-instagram" aria-hidden="true"></i>
+    <span class="wa-tooltip">Instagram</span>
   </a>
   <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
   <script>

@@ -15,10 +15,21 @@ import {
 } from './loyalty.js';
 
 import { saveOrder } from './services/orderService.js';
+import { syncProfile } from './services/profileService.js';
 
 import { showOrderTracking } from './order-tracking.js';
 import { renderPaymentSelector, getPaymentInfo, resetPayment } from './payment-ui.js';
 import { validateCoupon, useCoupon } from './services/couponService.js';
+import { STORE, ordersEnabled, whatsappLink } from './config.js';
+
+/** Pedido pode sair? Sem WhatsApp (mudança) ou loja fechada = não. */
+export function orderBlockReason() {
+  if (!ordersEnabled()) return STORE.closedNotice;
+  if (state.store?.is_open === false) {
+    return state.store.reason || 'Estamos fechados no momento.';
+  }
+  return null;
+}
 
 /* ── Estado do cupom ── */
 let _appliedCoupon = null;
@@ -92,6 +103,50 @@ export function updateCartUI() {
   }
 }
 
+/* ── Revalida o carrinho salvo contra o cardápio atual ──
+   Preço antigo guardado no aparelho nunca vai para o pedido:
+   atualiza preço/nome/foto, remove item que saiu do cardápio
+   e avisa o cliente se algo mudou. */
+export function revalidateCart() {
+  if (!state.cart.length || !state.menu.length) return;
+
+  const allItems = state.menu.flatMap(c => c.itens);
+  let changed = false;
+  const kept = [];
+
+  for (const entry of state.cart) {
+    const item = allItems.find(it => it.id === entry.id)
+      || allItems.find(it => it.nome === entry.nome);
+    if (!item) { changed = true; continue; }
+
+    const key = entry.sabor ? `${item.id}__${entry.sabor}` : item.id;
+    if (entry.id !== item.id || entry.key !== key
+        || entry.preco !== item.preco || entry.nome !== item.nome) {
+      changed = true;
+    }
+    kept.push({
+      ...entry,
+      key, id: item.id, nome: item.nome,
+      preco: item.preco, imagem: item.imagem,
+    });
+  }
+
+  // Mescla duplicados que a troca de fonte possa ter criado
+  const merged = [];
+  for (const entry of kept) {
+    const dup = merged.find(c => c.key === entry.key);
+    if (dup) { dup.qty += entry.qty; changed = true; }
+    else merged.push(entry);
+  }
+
+  state.cart = merged;
+  if (changed) {
+    persistData();
+    updateCartUI();
+    showToast('Atualizamos seu carrinho com o cardápio atual 🌸', 'warning', 5000);
+  }
+}
+
 /* ── Drawer ── */
 export function openCartDrawer() {
   renderCartDrawer();
@@ -153,11 +208,26 @@ export function renderCartDrawer() {
     </div>
   `).join('');
 
+  /* ── Botão de pedido reflete fechado/mudança ── */
+  const waBtn = summaryEl.querySelector('#btnOrderWa');
+  if (waBtn) {
+    const blocked = orderBlockReason();
+    waBtn.disabled = Boolean(blocked);
+    waBtn.classList.toggle('btn-order-disabled', Boolean(blocked));
+    waBtn.innerHTML = blocked
+      ? '<i class="fas fa-clock" aria-hidden="true"></i> Fechado no momento — reabrimos em breve'
+      : '<i class="fab fa-whatsapp" aria-hidden="true"></i> Enviar pedido pelo WhatsApp';
+    waBtn.title = blocked || '';
+  }
+
   /* ── Renderiza seletor de pagamento ── */
   renderPaymentSelector(summaryEl);
 
   /* ── Renderiza área de cupom ── */
   renderCouponArea(summaryEl, total);
+
+  /* ── Renderiza formulário do checkout ── */
+  renderCheckoutForm(summaryEl);
 }
 
 /* ── Área de Cupom ── */
@@ -230,17 +300,114 @@ window._removeCoupon = function() {
   showToast('Cupom removido');
 };
 
+/* ── Formulário do checkout (nome, WhatsApp, entrega, obs) ── */
+function renderCheckoutForm(summaryEl) {
+  if (!summaryEl || summaryEl.querySelector('.checkout-form')) return;
+
+  const user = window.FL_USER || {};
+  const wrap = document.createElement('div');
+  wrap.className = 'checkout-form';
+  wrap.innerHTML = `
+    <p class="payment-label">📋 Seus dados</p>
+    <label class="checkout-field">
+      <span>Nome *</span>
+      <input type="text" id="coName" maxlength="60" autocomplete="name"
+             placeholder="Seu nome" value="${(user.name || '').replace(/"/g, '&quot;')}">
+    </label>
+    <label class="checkout-field">
+      <span>WhatsApp *</span>
+      <input type="tel" id="coPhone" maxlength="20" autocomplete="tel" inputmode="tel"
+             placeholder="(11) 99999-9999" value="${(user.phone || '').replace(/"/g, '&quot;')}">
+    </label>
+    <div class="checkout-delivery" role="radiogroup" aria-label="Entrega ou retirada">
+      <button type="button" class="delivery-btn active" data-delivery="entrega"
+              onclick="window._selectDelivery('entrega',this)">
+        <i class="fas fa-motorcycle" aria-hidden="true"></i> Entrega
+      </button>
+      <button type="button" class="delivery-btn" data-delivery="retirada"
+              onclick="window._selectDelivery('retirada',this)">
+        <i class="fas fa-store" aria-hidden="true"></i> Retirada
+      </button>
+    </div>
+    <label class="checkout-field" id="coAddressField">
+      <span>Endereço de entrega *</span>
+      <input type="text" id="coAddress" maxlength="140" autocomplete="street-address"
+             placeholder="Rua, número, bairro, complemento"
+             value="${(user.address || '').replace(/"/g, '&quot;')}">
+    </label>
+    <p class="checkout-pickup-note" id="coPickupNote" hidden>
+      Retirada no local: ${STORE.address}
+    </p>
+    <label class="checkout-field">
+      <span>Observações</span>
+      <textarea id="coNotes" maxlength="300" rows="2"
+                placeholder="Ex.: sem shoyu, ponto de referência..."></textarea>
+    </label>
+  `;
+
+  const coupon = summaryEl.querySelector('.coupon-area');
+  summaryEl.insertBefore(wrap, coupon || summaryEl.querySelector('.payment-selector'));
+}
+
+window._deliveryType = 'entrega';
+window._selectDelivery = function(type, btn) {
+  window._deliveryType = type;
+  document.querySelectorAll('.delivery-btn').forEach(b =>
+    b.classList.toggle('active', b === btn));
+  const addrField = document.getElementById('coAddressField');
+  const pickup    = document.getElementById('coPickupNote');
+  if (addrField) addrField.hidden = type !== 'entrega';
+  if (pickup)    pickup.hidden    = type !== 'retirada';
+};
+
+/** Lê e valida o checkout. Retorna dados ou null (com toast). */
+function readCheckout() {
+  const name    = document.getElementById('coName')?.value.trim()    || '';
+  const phone   = document.getElementById('coPhone')?.value.trim()   || '';
+  const address = document.getElementById('coAddress')?.value.trim() || '';
+  const notes   = document.getElementById('coNotes')?.value.trim()   || '';
+  const deliveryType = window._deliveryType || 'entrega';
+
+  if (!name) {
+    showToast('Informe seu nome para o pedido 🙂', 'warning');
+    document.getElementById('coName')?.focus();
+    return null;
+  }
+  if (phone.replace(/\D/g, '').length < 10) {
+    showToast('Informe um WhatsApp válido com DDD 🙂', 'warning');
+    document.getElementById('coPhone')?.focus();
+    return null;
+  }
+  if (deliveryType === 'entrega' && !address) {
+    showToast('Informe o endereço de entrega 🙂', 'warning');
+    document.getElementById('coAddress')?.focus();
+    return null;
+  }
+  return { name, phone, address, notes, deliveryType };
+}
+
 /* ── Enviar pedido WhatsApp ── */
 export async function sendOrderWhatsApp() {
   if (!state.cart.length) return;
 
+  const blocked = orderBlockReason();
+  if (blocked) {
+    showToast(`🌸 ${blocked}`, 'warning', 6000);
+    return;
+  }
+
+  const checkout = readCheckout();
+  if (!checkout) return;
+
   const subtotal = state.cart.reduce((s, c) => s + c.preco * c.qty, 0);
   const couponDiscount = _appliedCoupon ? _appliedCoupon.discount : 0;
-  const total = subtotal - couponDiscount;
+  const deliveryFee = checkout.deliveryType === 'entrega' && STORE.deliveryFee != null
+    ? STORE.deliveryFee : 0;
+  const total = subtotal - couponDiscount + deliveryFee;
 
   /* ── Pagamento ── */
   const { method: payMethod, troco: trocoVal } = getPaymentInfo();
-  const payLabels  = { cartao: '💳 Cartão', pix: '🟣 Pix', dinheiro: '💵 Dinheiro' };
+  const payLabels  = { debito: '💳 Cartão de débito', credito: '💳 Cartão de crédito', pix: '🟣 Pix (chave combinada no WhatsApp)', dinheiro: '💵 Dinheiro' };
   const pagamento  = payMethod
     ? `*Pagamento:* ${payLabels[payMethod] || payMethod}${payMethod === 'dinheiro' && trocoVal ? ` (troco para R$ ${trocoVal})` : ''}`
     : '';
@@ -256,22 +423,25 @@ export async function sendOrderWhatsApp() {
     return `• ${c.qty}x ${c.nome}${sabor} — R$ ${formatPrice(c.preco * c.qty)}`;
   });
 
-  /* ── Dados do usuário ── */
-  const user = window.FL_USER;
+  /* ── Dados do cliente (checkout) + perfil (alergias) ── */
+  const user = window.FL_USER || {};
+  const alergia = user.allergies?.length
+    ? `⚠️ *Alergias:* ${user.allergies.join(', ')}` : '';
+  const obsPerfil = user.notes && user.notes !== checkout.notes
+    ? `📝 *Obs do perfil:* ${user.notes}` : '';
 
-  const nome     = user?.name     ? `*Cliente:* ${user.name}`     : '';
-  const fone     = user?.phone    ? `*WhatsApp:* ${user.phone}`   : '';
-  const endereco = user?.address  ? `*Endereço:* ${user.address}` : '';
-  const alergia  = user?.allergies?.length
-    ? `⚠️ *Alergias:* ${user.allergies.join(', ')}`
-    : '';
-  const notas    = user?.notes    ? `📝 *Obs:* ${user.notes}`     : '';
-  const semEnd   = endereco       ? '' : '📍 Informe seu endereço de entrega, por favor!';
+  const entregaLinha = checkout.deliveryType === 'entrega'
+    ? `🛵 *Entrega:* ${checkout.address}` +
+      (STORE.deliveryFee != null
+        ? `\n*Taxa de entrega:* R$ ${formatPrice(deliveryFee)}`
+        : '\n*Taxa de entrega:* a confirmar')
+    : `🏪 *Retirada no local:* ${STORE.address}`;
 
   /* ── Mensagem ── */
   const msg = [
     '🌸 *Flor de Lótus — Novo Pedido*',
-    nome, fone,
+    `*Cliente:* ${checkout.name}`,
+    `*WhatsApp:* ${checkout.phone}`,
     '',
     ...lines,
     '',
@@ -279,10 +449,24 @@ export async function sendOrderWhatsApp() {
     `*Total: R$ ${formatPrice(total)}*`,
     '',
     pagamento,
-    endereco, alergia, notas, semEnd,
+    entregaLinha,
+    checkout.notes ? `📝 *Obs:* ${checkout.notes}` : '',
+    alergia,
+    obsPerfil,
   ]
     .filter(Boolean)
     .join('\n');
+
+  /* Guarda os dados para o próximo pedido + sincroniza perfil */
+  const savedUser = {
+    ...user,
+    name: checkout.name,
+    phone: checkout.phone,
+    address: checkout.deliveryType === 'entrega' ? checkout.address : (user.address || ''),
+  };
+  try { localStorage.setItem('fl_user', JSON.stringify(savedUser)); } catch (_) {}
+  window.FL_USER = savedUser;
+  syncProfile().catch(() => {});
 
   /* ── Salva carrinho local ANTES de limpar ── */
   const cartSnapshot = [...state.cart];
@@ -290,7 +474,15 @@ export async function sendOrderWhatsApp() {
   /* ── 1. Salva no Supabase (aguarda para pegar o ID) ── */
   let orderId = null;
   try {
-    orderId = await saveOrder(cartSnapshot, total, payMethod, trocoVal);
+    orderId = await saveOrder(cartSnapshot, total, payMethod, trocoVal, {
+      name:         checkout.name,
+      phone:        checkout.phone,
+      address:      checkout.deliveryType === 'entrega' ? checkout.address : '',
+      deliveryType: checkout.deliveryType,
+      notes:        checkout.notes,
+      couponCode:   _appliedCoupon?.code || null,
+      discount:     couponDiscount,
+    });
     if (!orderId) console.warn('[cart] saveOrder retornou null — verifique RLS no Supabase');
   } catch (err) {
     console.warn('[cart] saveOrder falhou:', err.message);
@@ -302,19 +494,15 @@ export async function sendOrderWhatsApp() {
   _appliedCoupon = null;
 
   /* Registra uso do cupom no Supabase */
-  if (usedCoupon && usedCoupon.coupon_id && orderId) {
-    useCoupon(usedCoupon.coupon_id, orderId).catch(() => {});
+  if (usedCoupon?.code && orderId) {
+    useCoupon(usedCoupon.code, orderId).catch(() => {});
   }
 
-  /* ── 2. Abre WhatsApp ── */
-  window.open(
-    `https://wa.me/5583999700469?text=${encodeURIComponent(msg)}`,
-    '_blank',
-    'noopener,noreferrer'
-  );
+  /* ── 2. Abre WhatsApp (número vem do config.js) ── */
+  window.open(whatsappLink(msg), '_blank', 'noopener,noreferrer');
 
-  /* ── 3. Fidelidade ── */
-  const gift = recordOrder(total);
+  /* ── 3. Fidelidade (servidor confere o pedido e conta) ── */
+  const gift = await recordOrder(orderId);
   renderLoyaltyBadge();
 
   /* ── 4. Limpa carrinho ── */
@@ -323,21 +511,10 @@ export async function sendOrderWhatsApp() {
   updateCartUI();
   closeCartDrawer();
 
-  /* ── 5. Dados de Pagamento (Pix Mock) ── */
-  let paymentData = null;
-  if (payMethod === 'pix') {
-    // Simulando retorno da Edge Function (enquanto não integramos com Efí)
-    paymentData = {
-      pix_copy_paste: '00020126580014BR.GOV.BCB.PIX0136flordelotus-demo-key-12345678905204000053039865405' + total.toFixed(2).replace('.', '') + '5802BR5913FLOR DE LOTUS6009CAJAZEIRAS62070503***6304ABCD',
-      qr_code_base64: null, // null ativa o modo visual "MOCK" no tracking
-      amount: total
-    };
-    // Pequeno delay simulado para UX
-    await new Promise(r => setTimeout(r, 600));
-  }
-
-  /* ── 6. Mostra tela de acompanhamento ── */
-  showOrderTracking(orderId, cartSnapshot, total, paymentData);
+  /* ── 5. Mostra tela de acompanhamento ──
+     Pix sem QR/copia-e-cola fabricado: a chave é combinada
+     no WhatsApp até a integração real (Efí) estar ativa. */
+  showOrderTracking(orderId, cartSnapshot, total);
 
   /* ── 6. Toast gift card (se ganhou) ── */
   if (gift) {

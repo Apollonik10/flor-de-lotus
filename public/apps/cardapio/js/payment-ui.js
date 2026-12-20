@@ -25,8 +25,11 @@ export function renderPaymentSelector(summaryEl) {
   ps.innerHTML = `
     <p class="payment-label">💳 Forma de pagamento</p>
     <div class="payment-options">
-      <button class="pay-btn" data-pay="cartao" onclick="window._selectPayment('cartao',this)">
-        <i class="fas fa-credit-card"></i> Cartão
+      <button class="pay-btn" data-pay="debito" onclick="window._selectPayment('debito',this)">
+        <i class="fas fa-credit-card"></i> Débito
+      </button>
+      <button class="pay-btn" data-pay="credito" onclick="window._selectPayment('credito',this)">
+        <i class="fas fa-credit-card"></i> Crédito
       </button>
       <button class="pay-btn" data-pay="pix" onclick="window._selectPayment('pix',this)">
         <i class="fas fa-qrcode"></i> Pix
@@ -79,7 +82,7 @@ window._selectPayment = function(method, btn) {
   const wrap = document.getElementById('trocoWrap');
   if (wrap) wrap.style.display = method === 'dinheiro' ? 'block' : 'none';
 
-  /* Se for Pix, mostrar área de preparação do Pix (Mock) */
+  /* Pix: aviso de que a chave é combinada no WhatsApp */
   _handlePixSelection(method === 'pix');
 };
 
@@ -103,7 +106,7 @@ function _handlePixSelection(isPix) {
   pixArea.innerHTML = `
     <div class="pix-prep-info">
       <i class="fas fa-info-circle"></i>
-      <span>O QR Code será gerado após você clicar em "Enviar Pedido".</span>
+      <span>Combinamos a chave Pix no WhatsApp ao confirmar seu pedido.</span>
     </div>
   `;
 }

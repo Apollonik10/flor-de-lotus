@@ -1,1 +1,1 @@
-export { syncLoyalty, fetchLoyalty } from '../db.js';
+export { fetchLoyalty, registerLoyaltyOrder } from '../db.js';

@@ -106,15 +106,13 @@ async function saveSubscription(subscription) {
     new Uint8Array(subscription.getKey('auth'))));
 
   try {
-    const { error } = await getSupabase()
-      .from('push_subscriptions')
-      .upsert({
-        device_id: getDeviceId(),
-        endpoint,
-        p256dh,
-        auth,
-        user_agent: navigator.userAgent,
-      }, { onConflict: 'endpoint' });
+    const { error } = await getSupabase().rpc('register_push_subscription', {
+      p_device_id:  getDeviceId(),
+      p_endpoint:   endpoint,
+      p_p256dh:     p256dh,
+      p_auth:       auth,
+      p_user_agent: navigator.userAgent,
+    });
 
     if (error) console.warn('[push] save error:', error.message);
     else console.log('[push] Salvo no Supabase ✓');
@@ -137,11 +135,13 @@ export async function unsubscribeFromPush() {
       console.log('[push] Desinscrito');
     }
 
-    // Remover do Supabase
-    const { error } = await getSupabase()
-      .from('push_subscriptions')
-      .delete()
-      .eq('device_id', getDeviceId());
+    // Remover do Supabase (via RPC, só a inscrição deste aparelho)
+    const { error } = subscription
+      ? await getSupabase().rpc('remove_push_subscription', {
+          p_endpoint:  subscription.endpoint,
+          p_device_id: getDeviceId(),
+        })
+      : { error: null };
 
     if (error) console.warn('[push] delete error:', error.message);
 

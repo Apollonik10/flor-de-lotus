@@ -9,7 +9,7 @@ import { fetchMenu, checkStoreStatus, subscribeToRealtimeUpdates } from './js/se
 import { renderFilterBar, renderContent } from './js/render.js';
 import { bindGlobalEvents }               from './js/events.js';
 import { registerSW }                     from './js/sw.js';
-import { changeCartQty, closeCartDrawer, updateCartUI } from './js/cart.js';
+import { changeCartQty, closeCartDrawer, updateCartUI, revalidateCart } from './js/cart.js';
 import { renderLoyaltyBadge, initLoyalty }             from './js/loyalty.js';
 import {
   openProfileDrawer,
@@ -21,11 +21,47 @@ import { updateFavBadge }                    from './js/favorites.js';
 import { syncProfile }                       from './js/services/profileService.js';
 import { checkActiveOrder, reopenTracking, closeOrderTracking, cancelOrder } from './js/order-tracking.js';
 import { initPush } from './js/services/pushService.js';
+import { STORE, ordersEnabled } from './js/config.js';
+
+/* Selo aberto/fechado + banner. Sem WhatsApp configurado
+   (mudança para SP), o aviso de fechado manda. */
+function applyStoreStatus(store) {
+  state.store = store;
+  const badge  = document.getElementById('storeBadge');
+  const banner = document.getElementById('storeBanner');
+  if (!badge || !banner) return;
+
+  if (!ordersEnabled()) {
+    badge.textContent = 'Fechado';
+    badge.className = 'store-badge closed';
+    banner.textContent = `🌸 ${STORE.closedNotice} Cardápio em breve na Vila Mara, São Paulo.`;
+    banner.hidden = false;
+    document.body.classList.add('has-store-banner');
+    return;
+  }
+
+  if (store.is_open === true) {
+    badge.textContent = 'Aberto agora';
+    badge.className = 'store-badge open';
+  } else if (store.is_open === false) {
+    badge.textContent = 'Fechado';
+    badge.className = 'store-badge closed';
+  } else {
+    badge.textContent = 'Horário a confirmar';
+    badge.className = 'store-badge unknown';
+  }
+
+  const msg = store.banner || (store.is_open === false ? store.reason : '');
+  banner.textContent = msg ? `🌸 ${msg}` : '';
+  banner.hidden = !msg;
+  document.body.classList.toggle('has-store-banner', Boolean(msg));
+}
 
 async function init() {
   console.log('[init] Bootstrap iniciado');
   loadPersistedData();
-  window.FL_STATE = state; // Depuração global
+  // Depuração global só em ambiente local, nunca em produção
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.FL_STATE = state;
 
   // 1. Inicia busca do menu imediatamente
   const menuPromise = fetchMenu();
@@ -38,6 +74,7 @@ async function init() {
     
     renderFilterBar();
     renderContent();
+    revalidateCart();
     updateCartUI();
     renderProfileDrawer();
     console.log('[init] Renderização inicial concluída');
@@ -46,14 +83,9 @@ async function init() {
   }
 
   // 3. Aguarda status da loja em background
-  storePromise.then(store => {
-    console.log('[init] Status da loja recebido:', store.is_open);
-    if (!store.is_open) {
-      import('./js/toast.js').then(m => {
-        m.showToast(`🌙 No momento estamos fechados. ${store.reason || ''}`, 'warning', 6000);
-      });
-    }
-  }).catch(e => console.warn('[init] Erro ao verificar status da loja:', e));
+  applyStoreStatus(state.store); // selo imediato (fechado/mudança)
+  storePromise.then(applyStoreStatus)
+    .catch(e => console.warn('[init] Erro ao verificar status da loja:', e));
 
   // 4. Forçar um re-render após 1.5s para garantir visibilidade
   setTimeout(() => {
@@ -67,12 +99,9 @@ async function init() {
   subscribeToRealtimeUpdates((type, data) => {
     if (type === 'menu') {
       renderContent();
+      revalidateCart();
     } else if (type === 'config') {
-      checkStoreStatus().then(store => {
-        if (!store.is_open) {
-          import('./js/toast.js').then(m => m.showToast(`🌙 Loja fechada: ${store.reason || ''}`, 'warning'));
-        }
-      });
+      checkStoreStatus().then(applyStoreStatus).catch(() => {});
     }
   });
 

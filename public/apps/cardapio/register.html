@@ -298,7 +298,7 @@ connect-src *;
     <div class="screen active" id="screen-0">
       <h1 class="screen-title">Seus <em>dados</em></h1>
       <p class="screen-desc">
-        Salvo só no seu celular. Usamos para agilizar seus pedidos — sem conta, sem senha.
+        Usamos para agilizar seus pedidos — sem conta, sem senha.
       </p>
 
       <div class="field">
@@ -309,7 +309,7 @@ connect-src *;
 
       <div class="field">
         <label for="inp-phone">WhatsApp (opcional)</label>
-        <input id="inp-phone" type="tel" placeholder="(83) 99999-9999"
+        <input id="inp-phone" type="tel" placeholder="(11) 99999-9999"
                autocomplete="tel" inputmode="tel" maxlength="20" />
       </div>
 
@@ -415,9 +415,9 @@ connect-src *;
       <div class="info-note">
         <i class="fas fa-info-circle"></i>
         <span>
-          Estes dados ficam <strong>só no seu celular</strong> — não enviamos
-          para nenhum servidor. Para histórico sincronizado entre dispositivos,
-          é necessário um backend.
+          Estes dados ficam no seu celular e são sincronizados com a
+          Flor de Lótus só para agilizar seus pedidos.
+          <a href="../../privacidade.html">Política de Privacidade</a>.
         </span>
       </div>
     </div>
@@ -502,8 +502,8 @@ connect-src *;
               const rua    = a.road || a.pedestrian || a.footway || '';
               const numero = a.house_number || '';
               const bairro = a.suburb || a.neighbourhood || a.quarter || a.city_district || '';
-              const cidade = a.city || a.town || a.village || 'Cajazeiras';
-              const estado = a.state_code || a.state || 'PB';
+              const cidade = a.city || a.town || a.village || 'São Paulo';
+              const estado = a.state_code || a.state || 'SP';
 
               const parts  = [rua, numero, bairro].filter(Boolean).join(', ');
               inpAddr.value = parts
