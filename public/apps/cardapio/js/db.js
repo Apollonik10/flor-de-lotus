@@ -2,9 +2,11 @@
 
 /* ═══════════════════════════════════════════════════
    db.js — Cliente Supabase singleton
-   Fase 1: sync híbrido localStorage + Supabase
-   Custo: zero (free tier)
-   v1.1 — saveOrder com dados do cliente
+   Fase 0 (2026-12-13): o cliente anônimo NÃO acessa
+   mais as tabelas privadas (orders, profiles, loyalty).
+   Tudo passa por RPCs que só enxergam os dados do
+   próprio aparelho (device_id). Ver migration
+   supabase/migrations/20261213_fase0_rls_seguranca.sql
 ═══════════════════════════════════════════════════ */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -25,35 +27,33 @@ export function getSupabase() {
 }
 
 // ── Device ID persistente ────────────────────────
+// IDs novos usam UUID (mais entropia = mais difícil
+// adivinhar o device_id de outro cliente).
 export function getDeviceId() {
   let id = localStorage.getItem('fl_device_id');
   if (!id) {
-    id = 'dev_' + Math.random().toString(36).slice(2, 18) + Date.now();
+    id = window.crypto?.randomUUID
+      ? crypto.randomUUID()
+      : 'dev_' + Math.random().toString(36).slice(2, 18) + Date.now();
     localStorage.setItem('fl_device_id', id);
   }
   return id;
 }
 
-// ── Sync de perfil (localStorage → Supabase) ────
+// ── Sync de perfil (localStorage → Supabase via RPC) ──
 export async function syncProfile() {
   const user = _getUserLocal();
   if (!user) return;
 
-  const db       = getSupabase();
-  const deviceId = getDeviceId();
-
   try {
-    const { error } = await db
-      .from('profiles')
-      .upsert({
-        device_id:  deviceId,
-        name:       user.name      || null,
-        phone:      user.phone     || null,
-        address:    user.address   || null,
-        allergies:  user.allergies || [],
-        notes:      user.notes     || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'device_id' });
+    const { error } = await getSupabase().rpc('upsert_profile', {
+      p_device_id: getDeviceId(),
+      p_name:      user.name      || '',
+      p_phone:     user.phone     || '',
+      p_address:   user.address   || '',
+      p_allergies: user.allergies || [],
+      p_notes:     user.notes     || '',
+    });
 
     if (error) console.warn('[db] syncProfile:', error.message);
     else       console.log('[db] perfil sincronizado ✓');
@@ -62,85 +62,91 @@ export async function syncProfile() {
   }
 }
 
-// ── Salvar pedido no Supabase ────────────────────
-// Inclui dados do cliente para o dashboard admin ver
-// sem precisar fazer join com profiles.
-export async function saveOrder(cart, total, payMethod, trocoVal) {
-  const db       = getSupabase();
-  const deviceId = getDeviceId();
-  const user     = _getUserLocal();
-
-  const row = {
-    device_id:      deviceId,
-    client_name:    user?.name    || null,
-    client_phone:   user?.phone   || null,
-    client_address: user?.address || null,
-    items:          cart,
-    total:          total,
-    whatsapp_sent:  true,
-    status:         'pendente',
-  };
-
-  if (payMethod) row.payment_method = payMethod;
-  if (payMethod === 'dinheiro' && trocoVal) row.troco_para = Number(trocoVal);
+// ── Salvar pedido no Supabase (via RPC create_order) ──
+// extra: { name, phone, address, deliveryType, notes,
+//          couponCode, discount } — dados do checkout.
+// Sem extra, cai para o perfil salvo no aparelho.
+export async function saveOrder(cart, total, payMethod, trocoVal, extra = {}) {
+  const user = _getUserLocal();
 
   try {
-    const { data, error } = await db
-      .from('orders')
-      .insert(row)
-      .select('id')
-      .single();
+    const { data, error } = await getSupabase().rpc('create_order', {
+      p_device_id:      getDeviceId(),
+      p_client_name:    extra.name    ?? user?.name    ?? '',
+      p_client_phone:   extra.phone   ?? user?.phone   ?? '',
+      p_client_address: extra.address ?? user?.address ?? '',
+      p_items:          cart,
+      p_total:          total,
+      p_payment_method: payMethod || 'dinheiro',
+      p_troco_para:     payMethod === 'dinheiro' && trocoVal ? Number(trocoVal) : null,
+      p_delivery_type:  extra.deliveryType || 'entrega',
+      p_notes:          extra.notes || null,
+      p_coupon_code:    extra.couponCode || null,
+      p_discount:       extra.discount || 0,
+    });
 
     if (error) {
       console.warn('[db] saveOrder:', error.message);
       return null;
     }
-    console.log('[db] pedido salvo ✓', data.id);
-    return data.id;
+    console.log('[db] pedido salvo ✓', data);
+    return data; // uuid do pedido
   } catch (e) {
     console.warn('[db] saveOrder offline:', e.message);
     return null;
   }
 }
 
-// ── Sync de fidelidade ───────────────────────────
-export async function syncLoyalty(orders, giftCards) {
-  const db       = getSupabase();
-  const deviceId = getDeviceId();
-
-  try {
-    const { error } = await db
-      .from('loyalty')
-      .upsert({
-        device_id:    deviceId,
-        total_orders: orders.length,
-        gift_cards:   giftCards,
-        updated_at:   new Date().toISOString(),
-      }, { onConflict: 'device_id' });
-
-    if (error) console.warn('[db] syncLoyalty:', error.message);
-  } catch (e) {
-    console.warn('[db] syncLoyalty offline:', e.message);
-  }
-}
-
-// ── Recuperar fidelidade ────────────────────────
+// ── Fidelidade: leitura do servidor ──────────────
 export async function fetchLoyalty(deviceId) {
-  const db = getSupabase();
   try {
-    const { data, error } = await db
-      .from('loyalty')
-      .select('total_orders, gift_cards')
-      .eq('device_id', deviceId)
-      .maybeSingle();
+    const { data, error } = await getSupabase()
+      .rpc('get_loyalty', { p_device_id: deviceId || getDeviceId() });
 
     if (error) {
       console.warn('[db] fetchLoyalty:', error.message);
       return null;
     }
-    return data;
+    return data; // { total_orders, gift_cards, needed }
   } catch (e) {
     console.warn('[db] fetchLoyalty offline:', e.message);
+    return null;
+  }
+}
+
+// ── Fidelidade: servidor confere o pedido e conta ─
+// Retorna { total_orders, gift_cards, gift_card, needed }
+export async function registerLoyaltyOrder(orderId) {
+  if (!orderId) return null;
+  try {
+    const { data, error } = await getSupabase().rpc('register_loyalty_order', {
+      p_device_id: getDeviceId(),
+      p_order_id:  orderId,
+    });
+
+    if (error) {
+      console.warn('[db] registerLoyaltyOrder:', error.message);
+      return null;
+    }
+    return data;
+  } catch (e) {
+    console.warn('[db] registerLoyaltyOrder offline:', e.message);
+    return null;
+  }
+}
+
+// ── Status do próprio pedido (acompanhamento) ────
+export async function fetchOrderStatus(orderId) {
+  if (!orderId) return null;
+  try {
+    const { data, error } = await getSupabase().rpc('get_order_status', {
+      p_order_id:  orderId,
+      p_device_id: getDeviceId(),
+    });
+
+    if (error) return null;
+    return data; // 'pendente' | 'preparando' | ... | null
+  } catch (_) {
     return null;
   }
 }
