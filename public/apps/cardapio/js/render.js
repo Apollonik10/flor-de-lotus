@@ -117,7 +117,10 @@ export function renderContent() {
 
     card.querySelector('.btn-add')?.addEventListener('click', e => {
       e.stopPropagation();
-      addToCart(item);
+      // Com sabores (salmão/camarão/kani), PEDIR abre o detalhe
+      // para escolher — nunca adiciona um sabor por conta própria.
+      if (item.sabores?.length) openModal(item);
+      else addToCart(item);
     });
   });
 

@@ -1229,7 +1229,7 @@ body {
   color: var(--lotus-pink-dark); margin-bottom: .65rem;
 }
 .payment-options {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem;
 }
 .pay-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1336,3 +1336,65 @@ body {
   65% { transform: scale(1.14); opacity: 0;   }
   100%{ transform: scale(1.14); opacity: 0;   }
 }
+
+/* ── Selo aberto/fechado + banner da loja (Fase 1) ── */
+.store-badge {
+  display: inline-block; margin-top: 3px;
+  font-size: .58rem; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--glass-border); color: var(--text-faint);
+}
+.store-badge:empty { display: none; }
+.store-badge.open    { color: #7ee2a0; border-color: rgba(126,226,160,.45); }
+.store-badge.closed  { color: #ff9d9d; border-color: rgba(255,157,157,.45); }
+.store-badge.unknown { color: var(--text-dim); }
+
+.store-banner {
+  position: relative; z-index: 150;
+  margin: calc(var(--nav-h) + var(--filter-h) + .8rem) 1rem 0;
+  padding: .7rem 1rem; border-radius: 12px;
+  background: rgba(214, 40, 40, .14);
+  border: 1px solid rgba(214, 40, 40, .4);
+  color: var(--white-soft); font-size: .85rem; line-height: 1.45;
+  text-align: center;
+}
+.store-banner[hidden] { display: none; }
+
+.btn-order-wa.btn-order-disabled,
+.btn-order-wa:disabled {
+  opacity: .55; cursor: not-allowed; filter: grayscale(.4);
+}
+
+/* Com banner visível ele ocupa o fluxo: conteúdo não repete o respiro */
+body.has-store-banner .main-content { padding-top: 1rem; }
+
+/* ── Formulário do checkout (Fase 1) ── */
+.checkout-form { display: flex; flex-direction: column; gap: .55rem; margin-bottom: .8rem; }
+.checkout-field { display: flex; flex-direction: column; gap: .25rem; }
+.checkout-field > span {
+  font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-dim);
+}
+.checkout-field input,
+.checkout-field textarea {
+  width: 100%; box-sizing: border-box;
+  background: rgba(255,255,255,.04);
+  border: 1.5px solid rgba(255,255,255,.1); border-radius: 10px;
+  color: var(--white-soft); font: inherit; font-size: .9rem;
+  padding: .55rem .7rem; outline: none; resize: vertical;
+}
+.checkout-field input:focus,
+.checkout-field textarea:focus { border-color: var(--lotus-pink-dark); }
+.checkout-delivery { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.delivery-btn {
+  display: flex; align-items: center; justify-content: center; gap: .4rem;
+  padding: .55rem .3rem; font: inherit; font-size: .8rem; font-weight: 500;
+  color: var(--text-dim); background: rgba(255,255,255,.04);
+  border: 1.5px solid rgba(255,255,255,.1); border-radius: 10px; cursor: pointer;
+  transition: all .2s;
+}
+.delivery-btn.active {
+  color: var(--white-soft); border-color: var(--lotus-pink-dark);
+  background: rgba(214, 40, 40, .12);
+}
+.checkout-pickup-note { font-size: .8rem; color: var(--text-dim); margin: 0; }

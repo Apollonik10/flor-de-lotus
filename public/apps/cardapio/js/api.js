@@ -6,7 +6,7 @@
 import { state, dom } from './state.js';
 import { getSupabase } from './db.js';
 
-// URL de reserva — se o banco falhar
+// URL de reserva — só se o banco falhar (fonte única é o Supabase)
 const basePath = window.location.pathname.startsWith('/flor-de-lotus') ? '/flor-de-lotus' : '';
 const MENU_URL = `${basePath}/assets/menu.json`;
 
@@ -27,43 +27,32 @@ async function fetchWithTimeout(url, options = {}, timeout = 6000) {
 }
 
 /**
- * Busca o cardápio do Supabase. 
- * Se o banco estiver vazio ou falhar, usa o menu.json como fallback.
+ * Busca o cardápio — FONTE ÚNICA: tabela products/categories
+ * do Supabase, a mesma que o painel admin edita.
+ * O menu.json é só reserva de emergência (banco fora do ar
+ * ou tabela vazia antes do seed da Fase 1).
  */
 export async function fetchMenu() {
-  console.log('[api] Iniciando fetchMenu...');
-  // 1. Tenta o fallback JSON primeiro — garante estabilidade imediata
   try {
-    const jsonMenu = await fetchMenuFallback();
-    if (jsonMenu && jsonMenu.length > 0) {
-      console.log('[api] fetchMenu resolvido via JSON');
-      return jsonMenu;
-    }
-  } catch (e) {
-    console.warn('[api] Falha crítica no fetchMenuFallback:', e);
-  }
-
-  // 2. Se o JSON falhar, tenta o Supabase (Reserva)
-  try {
-    console.log('[api] Tentando Supabase como reserva...');
     const supabase = getSupabase();
     const [catRes, prodRes] = await Promise.all([
       supabase.from('categories').select('*').order('sort_order'),
       supabase.from('products').select('*').eq('is_active', true)
     ]);
 
-    if (catRes.error || prodRes.error || !catRes.data?.length) {
-      console.warn('[api] Supabase vazio ou erro');
-      return state.menu;
+    if (!catRes.error && !prodRes.error && prodRes.data?.length) {
+      state.menu = organizeMenu(catRes.data, prodRes.data);
+      if (state.menu.length) {
+        console.log('[api] menu carregado do Supabase (fonte única) ✓');
+        return state.menu;
+      }
     }
-
-    state.menu = organizeMenu(catRes.data, prodRes.data);
-    console.log('[api] menu carregado do Supabase ✓');
-    return state.menu;
+    console.warn('[api] Supabase vazio/erro — usando menu.json de reserva');
   } catch (err) {
-    console.error('[api] Erro ao buscar menu no Supabase:', err);
-    return state.menu;
+    console.warn('[api] Supabase indisponível — usando menu.json de reserva:', err.message);
   }
+
+  return fetchMenuFallback();
 }
 
 /**
@@ -88,7 +77,7 @@ function organizeMenu(categories, products) {
         return {
           id: p.id,
           nome: p.name,
-          preco: p.price,
+          preco: Number(p.price),
           descricao: p.description,
           porcao: p.portion,
           imagem: img,
@@ -156,58 +145,57 @@ async function fetchMenuFallback() {
 }
 
 /**
- * Verifica o status de funcionamento da loja (Ajustado para GMT-3)
+ * Status da loja a partir do store_config (painel admin).
+ * is_open: true (aberto) | false (fechado) | null (desconhecido —
+ * banco fora do ar ou sem configuração; nunca fingir que abriu).
+ * Horário de SP ainda não definido: quem manda é o painel.
  */
 export async function checkStoreStatus() {
   try {
-    console.log('[api] Verificando status da loja...');
     const supabase = getSupabase();
-    const { data, error } = await supabase
-      .from('store_config')
-      .select('*');
-
-    if (error || !data) return { is_open: true };
+    const { data, error } = await supabase.from('store_config').select('*');
+    if (error || !data?.length) return { is_open: null, reason: '', banner: '' };
 
     const status = data.find(c => c.key === 'status')?.value || {};
-    const hours  = data.find(c => c.key === 'hours')?.value || [];
+    const hours  = data.find(c => c.key === 'hours')?.value  || [];
+    const banner = status.banner_msg || '';
 
-    if (status.manual_closed) return { is_open: false, reason: 'Fechado temporariamente' };
+    if (status.manual_closed) {
+      return { is_open: false, reason: banner || 'Fechado no momento', banner };
+    }
+    if (!hours.length) return { is_open: null, reason: '', banner };
 
-    // Horário Atual Ajustado para GMT-3 (Cajazeiras/PB)
-    const now = new Date();
-    const utcTime = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const localDate = new Date(utcTime + (3600000 * -3));
-    
-    const day = localDate.getDay();
-    const currentTime = localDate.getHours() * 60 + localDate.getMinutes();
+    // Agora em America/Sao_Paulo, independente do fuso do aparelho
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo',
+      weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(new Date());
+    const get = t => parts.find(x => x.type === t)?.value;
+    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+    const currentTime = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
 
     const todayRule = hours.find(h => h.day === day);
-    
     if (!todayRule || todayRule.closed) {
-      return { is_open: false, reason: 'Fechado hoje' };
+      return { is_open: false, reason: 'Fechado hoje', banner };
     }
 
     const [hOpen, mOpen]   = todayRule.open.split(':').map(Number);
     const [hClose, mClose] = todayRule.close.split(':').map(Number);
-    
     const openMinutes  = hOpen * 60 + mOpen;
     const closeMinutes = hClose * 60 + mClose;
 
-    let isOpen = false;
-    if (closeMinutes < openMinutes) {
-      isOpen = currentTime >= openMinutes || currentTime <= closeMinutes;
-    } else {
-      isOpen = currentTime >= openMinutes && currentTime <= closeMinutes;
-    }
+    const isOpen = closeMinutes < openMinutes
+      ? currentTime >= openMinutes || currentTime <= closeMinutes
+      : currentTime >= openMinutes && currentTime <= closeMinutes;
 
-    return { 
-      is_open: isOpen, 
-      reason: isOpen ? '' : `Abrimos às ${todayRule.open}` 
+    return {
+      is_open: isOpen,
+      reason: isOpen ? '' : `Abrimos às ${todayRule.open}`,
+      banner,
     };
-
   } catch (e) {
-    console.warn('[api] Falha ao verificar status, assumindo aberto:', e);
-    return { is_open: true };
+    console.warn('[api] status da loja desconhecido:', e.message);
+    return { is_open: null, reason: '', banner: '' };
   }
 }
 
