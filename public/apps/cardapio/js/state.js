@@ -13,6 +13,7 @@ export const state = {
   modalItem:    null,
   modalQty:     1,
   modalSabor:   null,
+  store:        { is_open: null, reason: '', banner: '' },
 };
 
 export const dom = {
