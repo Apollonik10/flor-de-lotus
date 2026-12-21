@@ -170,11 +170,15 @@ function renderCard(item) {
         <img
           src="${imgPath}"
           alt="${item.nome}"
-          loading="lazy"
+          loading="lazy" decoding="async"
+          data-original="${item.imagemOriginal || imgPath}"
           onerror="
-            console.error('Imagem não encontrada:', this.src);
-            this.onerror=null;
-            this.src='/assets/images/placeholder.jpg';
+            if (this.dataset.original && this.src !== new URL(this.dataset.original, location.href).href) {
+              this.src = this.dataset.original;
+            } else {
+              this.onerror=null;
+              this.src='/assets/images/placeholder.jpg';
+            }
           "
         >
       </div>

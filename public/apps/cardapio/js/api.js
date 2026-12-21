@@ -5,6 +5,7 @@
 
 import { state, dom } from './state.js';
 import { getSupabase } from './db.js';
+import { webpImageSrc } from './utils.js';
 
 // URL de reserva — só se o banco falhar (fonte única é o Supabase)
 const basePath = window.location.pathname.startsWith('/flor-de-lotus') ? '/flor-de-lotus' : '';
@@ -80,7 +81,8 @@ function organizeMenu(categories, products) {
           preco: Number(p.price),
           descricao: p.description,
           porcao: p.portion,
-          imagem: img,
+          imagem: webpImageSrc(img),
+          imagemOriginal: img,
           sabores: p.flavors || [],
           tags: p.tags || [],
           destaque: p.is_featured,
@@ -133,7 +135,7 @@ async function fetchMenuFallback() {
             img = basePath + (img.startsWith('/') ? img : '/' + img);
           }
         }
-        return { ...it, imagem: img };
+        return { ...it, imagem: webpImageSrc(img), imagemOriginal: img };
       })
     }));
     console.log('[api] menu carregado do JSON fallback ✓');
