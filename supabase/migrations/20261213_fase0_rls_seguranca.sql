@@ -13,6 +13,15 @@
 --     Ele só chama funções (RPC) que enxergam os dados do próprio
 --     aparelho (device_id). O painel admin continua igual.
 --
+-- REVISÃO 2026-12-21 (banco real): a primeira tentativa de aplicar
+-- falhou e fez rollback porque o banco de produção não tinha as
+-- tabelas coupons/coupon_usage/push_subscriptions (a migration da
+-- Fase 6 nunca foi aplicada lá) e os nomes das policies abertas
+-- eram outros. Esta versão cria as tabelas que faltam no desenho
+-- original, apaga TODAS as policies existentes das tabelas abaixo
+-- (seja qual for o nome) e recria só as fechadas. Nenhum cupom de
+-- exemplo é inserido: cupom real quem cria é o Felipe no painel.
+--
 -- ATENÇÃO: o admin é reconhecido pelo e-mail admin@flordelotus.com
 -- (o mesmo fixo no painel). Se um dia trocar o e-mail de login do
 -- painel, troque também na função is_admin() abaixo.
@@ -35,6 +44,63 @@ alter table public.orders add column if not exists notes           text;
 alter table public.orders add column if not exists coupon_code     text;
 alter table public.orders add column if not exists discount        numeric default 0;
 alter table public.orders add column if not exists loyalty_counted boolean default false;
+
+
+-- ── Tabelas desenhadas na Fase 6 que nunca existiram no banco real ──
+create table if not exists public.coupons (
+  id               uuid primary key default gen_random_uuid(),
+  code             text unique not null,
+  discount_percent integer not null default 0
+                     check (discount_percent >= 0 and discount_percent <= 100),
+  min_order_value  numeric not null default 0,
+  max_uses         integer,
+  current_uses     integer not null default 0,
+  valid_from       timestamptz default now(),
+  valid_until      timestamptz,
+  is_active        boolean not null default true,
+  created_at       timestamptz default now()
+);
+
+create table if not exists public.coupon_usage (
+  id         uuid primary key default gen_random_uuid(),
+  coupon_id  uuid not null references public.coupons(id) on delete cascade,
+  order_id   uuid references public.orders(id) on delete set null,
+  device_id  text,
+  used_at    timestamptz default now(),
+  unique (coupon_id, order_id)
+);
+
+create table if not exists public.push_subscriptions (
+  id         uuid primary key default gen_random_uuid(),
+  device_id  text not null,
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  user_agent text,
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_coupons_code on public.coupons(code);
+create index if not exists idx_push_subscriptions_device on public.push_subscriptions(device_id);
+
+-- Apaga TODAS as policies atuais das tabelas do app (os nomes no
+-- banco real eram diferentes dos presumidos: ex. anon_select_orders
+-- com using(true) em orders). Depois recriamos só as fechadas.
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select tablename, policyname from pg_policies
+     where schemaname = 'public'
+       and tablename in ('orders','profiles','loyalty','payments',
+                         'coupons','coupon_usage','push_subscriptions',
+                         'products','categories','store_config')
+  loop
+    execute format('drop policy if exists %I on public.%I',
+                   pol.policyname, pol.tablename);
+  end loop;
+end $$;
 
 -- ════════════════════════════════════════════════════════════════
 -- POLICIES — remove as abertas e cria as fechadas
@@ -112,7 +178,8 @@ begin
     execute 'drop policy if exists "products_anon_select" on public.products';
     execute 'drop policy if exists "products_admin_all" on public.products';
     execute 'create policy "products_anon_select" on public.products
-               for select to anon, authenticated using (true)';
+               for select to anon, authenticated
+               using (coalesce(is_active, true) = true)';
     execute 'create policy "products_admin_all" on public.products
                for all to authenticated
                using (public.is_admin()) with check (public.is_admin())';
@@ -153,10 +220,17 @@ revoke all on public.payments           from anon;
 revoke all on public.coupons            from anon;
 revoke all on public.coupon_usage       from anon;
 revoke all on public.push_subscriptions from anon;
+revoke insert, update, delete on public.products     from anon;
+revoke insert, update, delete on public.categories   from anon;
+revoke insert, update, delete on public.store_config from anon;
 
--- Cupom de exemplo FRETE5 nasceu com desconto 0 (viola o check > 0).
-update public.coupons set discount_percent = 5
- where code = 'FRETE5' and discount_percent = 0;
+-- Admin (authenticated + is_admin via RLS) precisa dos grants de tabela.
+grant select, insert, update, delete on
+  public.orders, public.profiles, public.loyalty, public.payments,
+  public.coupons, public.coupon_usage, public.push_subscriptions,
+  public.products, public.categories, public.store_config
+to authenticated;
+
 
 -- ════════════════════════════════════════════════════════════════
 -- RPCs DO CLIENTE (security definer, escopo = device_id)
@@ -268,7 +342,11 @@ begin
     left(coalesce(p_name, ''), 120),
     left(coalesce(p_phone, ''), 30),
     left(coalesce(p_address, ''), 300),
-    coalesce(p_allergies, '[]'::jsonb),
+    -- profiles.allergies é text[] no banco real; o cliente manda jsonb.
+    coalesce(
+      (select array_agg(left(x, 60))
+         from jsonb_array_elements_text(coalesce(p_allergies, '[]'::jsonb)) as x),
+      '{}'::text[]),
     left(coalesce(p_notes, ''), 500),
     now()
   )
@@ -408,6 +486,8 @@ $$;
 -- Cupons: validar continua via RPC; registrar uso agora exige um
 -- pedido real do próprio aparelho com aquele cupom (antes qualquer
 -- um queimava usos de cupom sem pedir nada).
+drop function if exists public.apply_coupon(text, text, numeric);
+
 create or replace function public.apply_coupon(p_coupon_code text, p_order_total numeric)
 returns table (valid boolean, discount_percent integer, discount_value numeric, message text)
 language plpgsql
@@ -417,6 +497,12 @@ as $$
 declare
   v_coupon record;
 begin
+  if coalesce(trim(p_coupon_code), '') = ''
+     or p_order_total is null or p_order_total <= 0 then
+    return query select false, 0, 0::numeric, 'Cupom inválido ou expirado'::text;
+    return;
+  end if;
+
   select * into v_coupon from public.coupons
    where code = upper(p_coupon_code)
      and is_active = true
@@ -441,6 +527,7 @@ $$;
 -- A assinatura antiga use_coupon(text, uuid) é substituída por esta
 -- com device_id; remove a antiga para não sobrar porta aberta.
 drop function if exists public.use_coupon(text, uuid);
+drop function if exists public.use_coupon(uuid, text, uuid);
 
 create or replace function public.use_coupon(
   p_coupon_code text,
@@ -454,6 +541,7 @@ set search_path = public
 as $$
 declare
   v_coupon_id uuid;
+  v_inserted  integer;
 begin
   -- O pedido precisa existir, ser deste aparelho e ter usado o cupom.
   if not exists (
@@ -466,18 +554,26 @@ begin
   end if;
 
   select id into v_coupon_id from public.coupons
-   where code = upper(p_coupon_code) and is_active = true;
+   where code = upper(p_coupon_code) and is_active = true
+     and (max_uses is null or current_uses < max_uses)
+   for update;
 
   if v_coupon_id is null then
     return false;
   end if;
 
-  insert into public.coupon_usage (coupon_id, order_id)
-  values (v_coupon_id, p_order_id);
+  -- Idempotente: o mesmo pedido nunca conta o cupom duas vezes.
+  insert into public.coupon_usage (coupon_id, order_id, device_id)
+  values (v_coupon_id, p_order_id, p_device_id)
+  on conflict (coupon_id, order_id) do nothing;
 
-  update public.coupons
-     set current_uses = current_uses + 1
-   where id = v_coupon_id;
+  get diagnostics v_inserted = row_count;
+
+  if v_inserted > 0 then
+    update public.coupons
+       set current_uses = current_uses + 1
+     where id = v_coupon_id;
+  end if;
 
   return true;
 end;
