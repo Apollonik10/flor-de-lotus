@@ -89,8 +89,9 @@ function buildModalHTML(item) {
     </button>
 
     <div class="modal-img">
-      <img src="${item.imagem}" alt="${item.nome}" loading="lazy"
-           onerror="this.src='/assets/images/placeholder.jpg'">
+      <img src="${item.imagem}" alt="${item.nome}" loading="lazy" decoding="async"
+           data-original="${item.imagemOriginal || item.imagem}"
+           onerror="if(this.dataset.original&&this.src!==new URL(this.dataset.original,location.href).href){this.src=this.dataset.original}else{this.onerror=null;this.src='/assets/images/placeholder.jpg'}">
     </div>
 
     <div class="modal-body">

@@ -51,6 +51,7 @@ export function addToCart(item, qty = 1, sabor = null) {
       nome:   item.nome,
       preco:  item.preco,
       imagem: item.imagem,
+      imagemOriginal: item.imagemOriginal || item.imagem,
       sabor:  sabor || null,
       qty,
     });
@@ -128,6 +129,7 @@ export function revalidateCart() {
       ...entry,
       key, id: item.id, nome: item.nome,
       preco: item.preco, imagem: item.imagem,
+      imagemOriginal: item.imagemOriginal || item.imagem,
     });
   }
 
@@ -187,7 +189,9 @@ export function renderCartDrawer() {
   listEl.innerHTML = state.cart.map(c => `
     <div class="cart-item" data-key="${c.key}">
       <div class="cart-item-img">
-        <img src="${c.imagem}" alt="${c.nome}" loading="lazy">
+        <img src="${c.imagem}" alt="${c.nome}" loading="lazy" decoding="async"
+             data-original="${c.imagemOriginal || c.imagem}"
+             onerror="if(this.dataset.original&&this.src!==new URL(this.dataset.original,location.href).href){this.src=this.dataset.original}else{this.onerror=null;this.src='/assets/images/placeholder.jpg'}">
       </div>
 
       <div class="cart-item-info">
