@@ -1,0 +1,18 @@
+/* Flor de Lótus — loader do mascote (mantis orquídea pulando com sushi) */
+#fl-loader{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(120% 90% at 50% 30%,#2a1420 0%,#160a12 55%,#0d060b 100%);opacity:1;transition:opacity .45s ease;font-family:'Outfit',system-ui,sans-serif}
+#fl-loader.fl-hide{opacity:0;pointer-events:none}
+#fl-loader .fl-stage{position:relative;width:170px;height:170px}
+#fl-loader .fl-mascot{position:absolute;inset:0;animation:fl-bounce 1s cubic-bezier(.28,.84,.42,1) infinite;transform-origin:50% 88%}
+#fl-loader .fl-shadow{position:absolute;left:50%;bottom:8px;width:86px;height:16px;margin-left:-43px;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(3px);animation:fl-shadow 1s cubic-bezier(.28,.84,.42,1) infinite}
+@keyframes fl-bounce{0%,100%{transform:translateY(0) scale(1.06,.9)}30%{transform:translateY(-34px) scale(.96,1.05)}55%{transform:translateY(-40px) scale(1,1)}75%{transform:translateY(-8px) scale(1.02,.97)}}
+@keyframes fl-shadow{0%,100%{transform:scaleX(1.15);opacity:.75}55%{transform:scaleX(.62);opacity:.35}}
+#fl-loader .fl-brand{font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:600;letter-spacing:.02em;color:#f7e8ee}
+#fl-loader .fl-brand em{color:#f48fb1;font-style:italic}
+#fl-loader .fl-dots{display:flex;gap:6px;margin-top:2px}
+#fl-loader .fl-dots span{width:7px;height:7px;border-radius:50%;background:#f48fb1;animation:fl-dot 1.1s ease-in-out infinite}
+#fl-loader .fl-dots span:nth-child(2){animation-delay:.15s;background:#f8bbd0}
+#fl-loader .fl-dots span:nth-child(3){animation-delay:.3s;background:#ce93d8}
+@keyframes fl-dot{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-6px);opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  #fl-loader .fl-mascot,#fl-loader .fl-shadow,#fl-loader .fl-dots span{animation:none}
+}
