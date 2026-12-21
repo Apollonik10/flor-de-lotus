@@ -263,6 +263,8 @@ connect-src *;
       to   { opacity:1; transform:none; }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/loader.css">
+  <script src="../../assets/loader.js"></script>
 </head>
 <body>
 
@@ -562,7 +564,8 @@ connect-src *;
 
     $('btn-skip-0').addEventListener('click', () => {
       localStorage.setItem(VISITED_KEY, '1');
-      window.location.href = CARDAPIO;
+      if (window.flShowLoader) window.flShowLoader();
+      setTimeout(() => { window.location.href = CARDAPIO; }, 650);
     });
 
     /* Screen 1 → 2 */
@@ -598,7 +601,8 @@ connect-src *;
 
     /* Ir ao cardápio */
     $('btn-go').addEventListener('click', () => {
-      window.location.href = CARDAPIO;
+      if (window.flShowLoader) window.flShowLoader();
+      setTimeout(() => { window.location.href = CARDAPIO; }, 650);
     });
 
     /* Contagem regressiva — pausa enquanto modal PWA estiver aberto */
@@ -610,7 +614,7 @@ connect-src *;
       const t = setInterval(() => {
         n--;
         el.textContent = n;
-        if (n <= 0) { clearInterval(t); window.location.href = CARDAPIO; }
+        if (n <= 0) { clearInterval(t); if (window.flShowLoader) window.flShowLoader(); setTimeout(() => { window.location.href = CARDAPIO; }, 650); }
       }, 1000);
     }
   </script>
