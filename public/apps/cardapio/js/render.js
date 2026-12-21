@@ -198,7 +198,9 @@ function renderCard(item) {
 
       <div class="item-card-footer">
         <span class="item-price" aria-label="Preço: R$ ${preco}">
+          ${item.precoOriginal ? `<s class="item-price-old">R$ ${formatPrice(item.precoOriginal)}</s>` : ''}
           <sup>R$</sup>${preco}
+          ${item.precoOriginal ? '<span class="promo-badge">Promo</span>' : ''}
         </span>
 
         <div class="item-card-actions">

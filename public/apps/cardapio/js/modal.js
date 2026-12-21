@@ -112,7 +112,7 @@ function buildModalHTML(item) {
 
       <div class="modal-price-row">
         <span class="modal-total-price" id="modalTotalPrice">
-          <sup>R$</sup>${preco}
+          ${item.precoOriginal ? `<s class="item-price-old">R$ ${formatPrice(item.precoOriginal)}</s> ` : ''}<sup>R$</sup>${preco}
         </span>
         <button class="btn-modal-add">
           <i class="fas fa-bag-shopping" aria-hidden="true"></i>
