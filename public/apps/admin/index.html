@@ -1304,6 +1304,7 @@
             </div>
           </div>
           <div style="display:flex; gap:8px">
+            <button class="btn" onclick="shareCoupon('${esc(c.id)}')" title="Compartilhar no WhatsApp"><i class="fab fa-whatsapp"></i></button>
             <button class="btn" onclick="toggleCoupon('${esc(c.id)}', ${!!c.is_active})" title="${c.is_active ? 'Desativar' : 'Ativar'}"><i class="fas fa-power-off"></i></button>
             <button class="btn" onclick="openEditCoupon('${esc(c.id)}')"><i class="fas fa-pen"></i></button>
             <button class="btn btn-remove" onclick="deleteCoupon('${esc(c.id)}')"><i class="fas fa-trash"></i></button>
@@ -1312,6 +1313,17 @@
       </div>`;
     }).join('');
   }
+
+  window.shareCoupon = (id) => {
+    const c = coupons.find(x => x.id === id);
+    if (!c) return;
+    const pct = Number(c.discount_percent);
+    let msg = `Oi! Separei um cupom para você: *${c.code}*, com ${pct}% de desconto no Flor de Lótus Culinária Oriental.`;
+    if (Number(c.min_order_value) > 0) msg += ` Válido em pedidos a partir de ${money(c.min_order_value)}.`;
+    if (c.valid_until) msg += ` Use até ${new Date(c.valid_until).toLocaleDateString('pt-BR')}.`;
+    msg += ` É só digitar o código no carrinho: https://flor-de-lotus-psi.vercel.app/apps/cardapio/`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  };
 
   window.resetCouponForm = () => {
     editingCouponId = null;
