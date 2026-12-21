@@ -415,8 +415,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btn) btn.style.display = 'none';
   });
 
-  /* Banner aparece 1.5 s após carregar */
+  /* Banner aparece 6 s após carregar, para não cobrir a entrada */
   if (!alreadyInstalled() && !bannerDismissed()) {
-    setTimeout(showBanner, 1500);
+    setTimeout(showBanner, 6000);
   }
 });

@@ -469,9 +469,11 @@ connect-src *;
     }
     @media (max-width:640px) {
       :root { --nav-h: 56px; }
-      .menu { gap:.2rem; }
-      .menu a { font-size:.58rem; padding:4px 2px; letter-spacing:.1em; }
-      .nav-brand { font-size:1.1rem; }
+      nav.nav-bar { padding:0 .8rem; gap:.6rem; }
+      .menu { gap:.55rem; margin-left:auto; }
+      .menu li:first-child, .menu li:nth-child(3) { display:none; }
+      .menu a { font-size:.62rem; padding:4px 0; letter-spacing:.08em; }
+      .nav-brand { font-size:1.05rem; }
       h1.hero-title { font-size:clamp(1.9rem,8vw,2.8rem); }
     }
     @media (max-width:400px) {

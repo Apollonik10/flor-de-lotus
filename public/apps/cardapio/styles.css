@@ -1371,6 +1371,7 @@ body.has-store-banner .main-content { padding-top: 1rem; }
 /* ── Formulário do checkout (Fase 1) ── */
 .checkout-form { display: flex; flex-direction: column; gap: .55rem; margin-bottom: .8rem; }
 .checkout-field { display: flex; flex-direction: column; gap: .25rem; }
+.checkout-field[hidden], .checkout-pickup-note[hidden] { display: none !important; }
 .checkout-field > span {
   font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
   color: var(--text-dim);
