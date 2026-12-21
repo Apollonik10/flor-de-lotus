@@ -172,6 +172,8 @@ export function renderCartDrawer() {
   if (!listEl) return;
 
   if (!state.cart.length) {
+    const up = document.getElementById('cartUpsell');
+    if (up) { up.hidden = true; up.innerHTML = ''; }
     listEl.innerHTML = '';
     emptyEl?.style.setProperty('display', 'flex');
     summaryEl?.style.setProperty('display', 'none');
@@ -211,6 +213,8 @@ export function renderCartDrawer() {
       </div>
     </div>
   `).join('');
+
+  renderUpsell();
 
   /* ── Botão de pedido reflete fechado/mudança ── */
   const waBtn = summaryEl.querySelector('#btnOrderWa');
@@ -474,6 +478,11 @@ export async function sendOrderWhatsApp() {
 
   /* ── Salva carrinho local ANTES de limpar ── */
   const cartSnapshot = [...state.cart];
+  try {
+    localStorage.setItem('fl_last_order', JSON.stringify({
+      cart: cartSnapshot, total, savedAt: new Date().toISOString(),
+    }));
+  } catch (_) {}
 
   /* ── 1. Salva no Supabase (aguarda para pegar o ID) ── */
   let orderId = null;
@@ -526,4 +535,67 @@ export async function sendOrderWhatsApp() {
       showToast(`🎁 Gift card ${gift.code} desbloqueado! Veja no seu perfil.`);
     }, 800);
   }
+}
+/* ── Upsell "Peça também" (2026-12-21) ──
+   Até 3 itens de categorias diferentes das já no carrinho,
+   preferindo porções/entradas. Nunca sugere item já no
+   carrinho; inativo/esgotado nem chega ao menu (is_active). */
+const UPSELL_PREFERIDOS = ['bolinhas', 'rolinho', 'canudos', 'sunomono', 'ceviche', 'carpaccio', 'sashimi'];
+
+function sugestoesUpsell() {
+  const noCarrinho = new Set(state.cart.map(c => c.id));
+  const catsNoCarrinho = new Set(
+    state.menu.filter(cat => cat.itens.some(it => noCarrinho.has(it.id))).map(cat => cat.id)
+  );
+  const candidatos = state.menu
+    .filter(cat => !catsNoCarrinho.has(cat.id))
+    .flatMap(cat => cat.itens)
+    .filter(it => !noCarrinho.has(it.id) && it.is_active !== false);
+  const score = it => {
+    const nome = it.nome.toLowerCase();
+    const pref = UPSELL_PREFERIDOS.findIndex(p => nome.includes(p));
+    return (pref === -1 ? 99 : pref) - (it.destaque ? 50 : 0);
+  };
+  return candidatos.sort((a, b) => score(a) - score(b)).slice(0, 3);
+}
+
+function renderUpsell() {
+  const el = document.getElementById('cartUpsell');
+  if (!el) return;
+  const sugestoes = state.cart.length ? sugestoesUpsell() : [];
+  if (!sugestoes.length) { el.hidden = true; el.innerHTML = ''; return; }
+
+  el.hidden = false;
+  el.innerHTML = `
+    <p class="upsell-title"><i class="fas fa-spa" aria-hidden="true"></i> Peça também</p>
+    <div class="upsell-track">
+      ${sugestoes.map(it => `
+        <article class="upsell-card" data-id="${it.id}">
+          <img src="${it.imagem}" alt="${it.nome}" loading="lazy" decoding="async"
+               data-original="${it.imagemOriginal || it.imagem}"
+               onerror="if(this.dataset.original&&this.src!==new URL(this.dataset.original,location.href).href){this.src=this.dataset.original}else{this.onerror=null;this.src='/assets/images/placeholder.jpg'}">
+          <p class="upsell-name">${it.nome}</p>
+          <div class="upsell-footer">
+            <span class="upsell-price">R$ ${formatPrice(it.preco)}</span>
+            <button class="btn-add upsell-add" aria-label="Adicionar ${it.nome}">
+              <i class="fas fa-plus" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>`).join('')}
+    </div>`;
+
+  el.querySelectorAll('.upsell-card').forEach(card => {
+    card.querySelector('.upsell-add')?.addEventListener('click', () => {
+      const item = state.menu.flatMap(c => c.itens).find(i => i.id === card.dataset.id);
+      if (!item) return;
+      if (item.sabores?.length) {
+        // Escolha de sabor no detalhe, igual aos cards
+        closeCartDrawer();
+        import('./modal.js').then(m => m.openModal(item)).catch(() => {});
+      } else {
+        addToCart(item);
+        renderCartDrawer();
+      }
+    });
+  });
 }
