@@ -2,20 +2,19 @@
   "name": "Flor de Lótus — Cardápio",
   "short_name": "Flor de Lótus",
   "description": "Cardápio digital da Flor de Lótus Culinária Oriental — Vila Mara, São Paulo/SP",
-
   "start_url": "./index.html",
   "scope": "./",
-
   "display": "standalone",
   "orientation": "portrait-primary",
-
   "background_color": "#000000",
   "theme_color": "#d98f7a",
-
   "lang": "pt-BR",
   "dir": "ltr",
-  "categories": ["food", "shopping", "lifestyle"],
-
+  "categories": [
+    "food",
+    "shopping",
+    "lifestyle"
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -36,16 +35,35 @@
       "purpose": "maskable"
     }
   ],
-
   "shortcuts": [
     {
       "name": "Ver Cardápio",
       "short_name": "Cardápio",
       "description": "Abrir o cardápio digital completo",
       "url": "./index.html",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
-
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "screenshots": [
+    {
+      "src": "./screenshots/cardapio.jpg",
+      "sizes": "540x1040",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Cardápio Flor de Lótus"
+    },
+    {
+      "src": "./screenshots/combinados.jpg",
+      "sizes": "540x1040",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Combinados Flor de Lótus"
+    }
+  ]
 }
