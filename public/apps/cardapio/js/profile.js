@@ -149,7 +149,7 @@ function _renderLoyalty({ progress, needed, pct, available, totalPedidos }, avai
         </div>
         <p class="loyalty-desc">
           A cada <strong>${needed} pedidos ≥ R$50</strong> você ganha um
-          <strong>gift card de R$50</strong> para usar no próximo pedido!
+          <strong>gift card de R$60</strong> para usar no próximo pedido!
           ${totalPedidos > 0
             ? `<br><small>${totalPedidos} pedido${totalPedidos > 1 ? 's' : ''} no total</small>`
             : ''}

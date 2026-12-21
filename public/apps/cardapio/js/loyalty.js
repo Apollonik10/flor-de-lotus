@@ -2,7 +2,7 @@
 
 /* ═══════════════════════════════════════════════════
    loyalty.js — Cartão Fidelidade
-   · A cada 10 pedidos ≥ R$50 → gift card de R$50
+   · A cada 10 pedidos ≥ R$50 → gift card de R$60 (um combo basico gratis)
    · Fase 0 (2026-12-13): quem conta é o SERVIDOR.
      O navegador só exibe o que o servidor devolve —
      não dá mais para forjar gift card no localStorage.
