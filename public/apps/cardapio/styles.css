@@ -25,8 +25,8 @@
 
   /* Texto */
   --text-primary: var(--white-soft);
-  --text-dim:     rgba(245,245,245,.62);
-  --text-faint:   rgba(245,245,245,.32);
+  --text-dim:     rgba(245,245,245,.74);
+  --text-faint:   rgba(245,245,245,.55);
 
   /* Glassmorphism */
   --glass-bg:      rgba(15,15,15,.60);
@@ -36,7 +36,7 @@
   --glass-shadow:  0 16px 48px rgba(0,0,0,.55);
 
   /* Layout */
-  --nav-h:         60px;
+  --nav-h:         78px;
   --filter-h:      52px;
   --radius-card:   18px;
   --radius-sm:     10px;
@@ -80,7 +80,7 @@ body {
 }
 
 .top-bar-brand {
-  display: flex; flex-direction: column; line-height: 1;
+  display: flex; flex-direction: column; line-height: 1.15; gap: 2px;
   text-decoration: none; flex-shrink: 0;
 }
 .top-bar-brand .brand-name {
