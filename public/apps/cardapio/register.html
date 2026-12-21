@@ -580,11 +580,9 @@ connect-src *;
 
       goTo(2);
 
-      /* Modal de instalação PWA após animação */
-      setTimeout(() => {
-        if (window.PWAInstall) window.PWAInstall.showModal();
-      }, 800);
-
+      /* Sem modal de instalação aqui: ele cobria a tela de sucesso e
+         travava a contagem. O convite para instalar fica no banner
+         do cardápio e no botão de download. */
       startCountdown();
     });
 
@@ -610,7 +608,6 @@ connect-src *;
       el.textContent = n;
 
       const t = setInterval(() => {
-        if (document.getElementById('fl-modal')) return; // pausa
         n--;
         el.textContent = n;
         if (n <= 0) { clearInterval(t); window.location.href = CARDAPIO; }
