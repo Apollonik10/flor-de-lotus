@@ -418,7 +418,7 @@ begin
     if v_total % 10 = 0 then
       v_gift := jsonb_build_object(
         'code',      'FL-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8)),
-        'valor',     50,
+        'valor',     60,  -- valor de um combo basico (40 variados / combo do chef), definido pelo Felipe em 2026-12-21
         'usado',     false,
         'gerado_em', now()
       );
