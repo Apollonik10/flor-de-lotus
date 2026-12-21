@@ -75,10 +75,19 @@ function organizeMenu(categories, products) {
             img = basePath + (img.startsWith('/') ? img : '/' + img);
           }
         }
+        // Promoção "de/por": vale com is_promo, promo_price válido
+        // e dentro da validade. Sem promoção, preco = price normal.
+        const precoBase  = Number(p.price);
+        const promoPrice = p.promo_price == null ? null : Number(p.promo_price);
+        const promoAtiva = !!p.is_promo
+          && promoPrice > 0 && promoPrice < precoBase
+          && (!p.promo_until || new Date(p.promo_until) > new Date());
         return {
           id: p.id,
           nome: p.name,
-          preco: Number(p.price),
+          preco: promoAtiva ? promoPrice : precoBase,
+          precoOriginal: promoAtiva ? precoBase : null,
+          promoUntil: promoAtiva ? (p.promo_until || null) : null,
           descricao: p.description,
           porcao: p.portion,
           imagem: webpImageSrc(img),

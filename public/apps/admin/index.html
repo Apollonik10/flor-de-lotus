@@ -20,6 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
@@ -231,6 +232,33 @@
     .alarm-overlay.active { display: flex; }
     @keyframes alarm-flash { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
 
+
+    /* ═══════════════════════ DASHBOARD / GRÁFICOS ═══════════════════════ */
+    .period-selector { display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; }
+    .period-btn { padding:0.5rem 1rem; border-radius:999px; border:1px solid var(--border2); background:var(--bg3); color:var(--text-muted); cursor:pointer; font-weight:600; font-family:inherit; }
+    .period-btn.active { background:var(--pink-dark); color:var(--bg); border-color:var(--pink-dark); }
+    .kpi-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.75rem; margin-bottom:1rem; }
+    @media (min-width:760px){ .kpi-grid{grid-template-columns:repeat(4,1fr);} .report-grid{grid-template-columns:1fr 1fr;} .report-card.wide{grid-column:1/-1;} }
+    .kpi-card { background:var(--bg3); border:1px solid var(--border); border-radius:14px; padding:1rem; }
+    .kpi-label { font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; }
+    .kpi-value { font-size:1.45rem; font-weight:700; color:var(--pink-dark); margin-top:4px; }
+    .kpi-sub { font-size:0.75rem; color:var(--text-muted); margin-top:2px; }
+    .chart-wrap { position:relative; height:240px; }
+    .chart-wrap.small { height:200px; }
+
+    /* ═══════════════════════ CUPONS / PROMOÇÕES ═══════════════════════ */
+    .coupon-card { background:var(--bg3); border:1px solid var(--border); border-radius:14px; padding:1rem; margin-bottom:0.75rem; }
+    .coupon-code { font-weight:800; letter-spacing:0.06em; color:var(--pink-dark); font-size:1.05rem; }
+    .coupon-meta { font-size:0.8rem; color:var(--text-muted); margin-top:4px; line-height:1.6; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .form-field label { font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px; text-transform:uppercase; font-weight:600; }
+    .form-field input, .form-field select { width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit; }
+    .quick-price { display:flex; gap:6px; margin-top:8px; }
+    .quick-price input { flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:7px 8px; font-family:inherit; font-size:0.85rem; }
+    .promo-tag { display:inline-block; font-size:0.62rem; font-weight:800; letter-spacing:0.06em; color:#1a3320; background:#7ee2a0; border-radius:999px; padding:2px 7px; margin-left:6px; vertical-align:middle; }
+    .price-old { color:var(--text-muted); text-decoration:line-through; font-size:0.78rem; margin-right:6px; }
+    .order-extra { font-size:0.85rem; line-height:1.7; }
+
     @media (max-width: 640px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
       .orders-container, .products-container { grid-template-columns: 1fr; }
@@ -275,7 +303,10 @@
       <i class="fas fa-utensils"></i> Produtos
     </div>
     <div class="nav-item" data-tab="reports" onclick="switchMainTab('reports')">
-      <i class="fas fa-chart-line"></i> Relatórios
+      <i class="fas fa-chart-line"></i> Dashboard
+    </div>
+    <div class="nav-item" data-tab="promocoes" onclick="switchMainTab('promocoes')">
+      <i class="fas fa-ticket"></i> Promoções
     </div>
     <div class="nav-item" data-tab="config" onclick="switchMainTab('config')">
       <i class="fas fa-cog"></i> Ajustes
@@ -359,34 +390,84 @@
       <div id="productsContainer" class="products-container"></div>
     </div>
 
-    <!-- ══ SEÇÃO RELATÓRIOS ══ -->
+    <!-- ══ SEÇÃO DASHBOARD ══ -->
     <div id="section-reports" class="section-content">
       <div class="section-header">
-        <h2 class="section-title">Relatórios</h2>
-        <div style="font-size:0.8rem; color:var(--text-muted)">Hoje, <span id="reportDateText">...</span></div>
+        <h2 class="section-title">Dashboard</h2>
+        <div style="font-size:0.8rem; color:var(--text-muted)"><span id="reportDateText">...</span></div>
+      </div>
+
+      <div class="period-selector" role="tablist" aria-label="Período">
+        <button class="period-btn active" data-period="1" onclick="setReportPeriod(1)">Hoje</button>
+        <button class="period-btn" data-period="7" onclick="setReportPeriod(7)">7 dias</button>
+        <button class="period-btn" data-period="30" onclick="setReportPeriod(30)">30 dias</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">💰 Faturamento</div><div class="kpi-value" id="kpiRevenue">R$ 0,00</div><div class="kpi-sub" id="kpiRevenueSub">pedidos entregues</div></div>
+        <div class="kpi-card"><div class="kpi-label">🧾 Pedidos</div><div class="kpi-value" id="kpiOrders">0</div><div class="kpi-sub" id="kpiOrdersSub">no período</div></div>
+        <div class="kpi-card"><div class="kpi-label">🎯 Ticket médio</div><div class="kpi-value" id="kpiTicket">R$ 0,00</div><div class="kpi-sub">por pedido entregue</div></div>
+        <div class="kpi-card"><div class="kpi-label">🚫 Cancelamentos</div><div class="kpi-value" id="kpiCancels">0</div><div class="kpi-sub" id="kpiCancelsSub">no período</div></div>
       </div>
 
       <div class="report-grid">
-        <div class="report-card">
-          <div class="report-card-title"><i class="fas fa-money-bill-wave"></i> Faturamento Hoje</div>
-          <div class="report-value" id="reportRevenue">R$ 0,00</div>
-          <div class="report-sub" id="reportOrderCount">0 pedidos concluídos</div>
+        <div class="report-card wide">
+          <div class="report-card-title"><i class="fas fa-chart-column"></i> <span id="chartSalesTitle">Pedidos por hora</span></div>
+          <div class="chart-wrap"><canvas id="chartSales"></canvas></div>
         </div>
-
         <div class="report-card">
-          <div class="report-card-title"><i class="fas fa-star"></i> Produtos Mais Vendidos</div>
-          <div id="topItemsList" class="top-items-list">
-            <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem">Aguardando dados...</div>
-          </div>
+          <div class="report-card-title"><i class="fas fa-wallet"></i> Formas de pagamento</div>
+          <div class="chart-wrap small"><canvas id="chartPayment"></canvas></div>
         </div>
-
         <div class="report-card">
-          <div class="report-card-title"><i class="fas fa-users"></i> Clientes Recorrentes</div>
-          <div id="topClientsList" class="top-items-list">
-             <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem">Aguardando dados...</div>
-          </div>
+          <div class="report-card-title"><i class="fas fa-calendar-week"></i> Pedidos por dia da semana</div>
+          <div class="chart-wrap small"><canvas id="chartWeekday"></canvas></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title"><i class="fas fa-star"></i> Produtos mais vendidos</div>
+          <div id="topItemsList" class="top-items-list"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title"><i class="fas fa-users"></i> Clientes recorrentes</div>
+          <div id="topClientsList" class="top-items-list"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title"><i class="fas fa-ticket"></i> Cupons no período</div>
+          <div id="couponStats" class="top-items-list"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title"><i class="fas fa-gift"></i> Fidelidade</div>
+          <div id="loyaltyStats" class="top-items-list"></div>
         </div>
       </div>
+    </div>
+
+    <!-- ══ SEÇÃO PROMOÇÕES ══ -->
+    <div id="section-promocoes" class="section-content">
+      <div class="section-header">
+        <h2 class="section-title">Promoções</h2>
+      </div>
+
+      <div class="report-card" style="margin-bottom:1rem">
+        <div class="report-card-title"><i class="fas fa-ticket"></i> <span id="couponFormTitle">Novo cupom</span></div>
+        <div class="form-grid">
+          <div class="form-field"><label>Código</label><input type="text" id="couponCode" placeholder="BEMVINDO10" style="text-transform:uppercase"></div>
+          <div class="form-field"><label>Desconto (%)</label><input type="number" id="couponPercent" min="1" max="100" step="1" placeholder="10"></div>
+          <div class="form-field"><label>Pedido mínimo (R$)</label><input type="number" id="couponMin" min="0" step="0.01" placeholder="0"></div>
+          <div class="form-field"><label>Limite de usos</label><input type="number" id="couponMaxUses" min="1" step="1" placeholder="sem limite"></div>
+          <div class="form-field"><label>Válido até</label><input type="datetime-local" id="couponUntil"></div>
+          <div class="form-field"><label>Ativo</label><input type="checkbox" id="couponActive" checked style="width:auto; transform:scale(1.4); margin-top:10px"></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:1rem">
+          <button class="btn" onclick="resetCouponForm()" style="flex:1">Limpar</button>
+          <button class="btn btn-primary" onclick="saveCoupon()" style="flex:1">Salvar cupom</button>
+        </div>
+      </div>
+
+      <div id="couponsList"></div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem">
+        Preço promocional por produto ("de/por" com validade) fica em Produtos → editar o produto.
+      </p>
     </div>
 
     <!-- ══ SEÇÃO CONFIG ══ -->
@@ -446,6 +527,20 @@
         <select id="editProdCategory" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit"></select>
       </div>
     </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px">
+      <div>
+        <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">PREÇO PROMO (R$) — vazio = sem promo</label>
+        <input type="number" step="0.01" min="0" id="editProdPromoPrice" placeholder="Ex.: 59,90" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      </div>
+      <div>
+        <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">PROMO VÁLIDA ATÉ</label>
+        <input type="datetime-local" id="editProdPromoUntil" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      </div>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:0.85rem; cursor:pointer">
+      <input type="checkbox" id="editProdIsPromo" style="transform:scale(1.3)"> Promoção ativa (mostra "de/por" no cardápio)
+    </label>
 
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">URL DA IMAGEM</label>
@@ -525,10 +620,33 @@
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'fl_admin_session' },
   });
 
-  let orders = [], products = [], categories = [], storeConfig = {};
+  let orders = [], products = [], categories = [], storeConfig = {}, coupons = [], loyalty = [];
   let activeMainTab = 'pedidos', activeOrderTab = 'pendente', activeCatFilter = 'todas';
   let rtChannel = null, rtConfigChannel = null, alarmTimer = null, knownIds = new Set(), _audioCtx = null;
-  let editingProdId = null;
+  let editingProdId = null, editingCouponId = null;
+  let reportPeriod = 1, charts = {}, reportTimer = null;
+
+  /* ═══════════════════════ HELPERS ═══════════════════════ */
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const money = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR',
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const slugify = name => String(name || '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
+  function uniqueSlug(name, taken) {
+    const base = slugify(name); let slug = base, n = 2;
+    while (taken.has(slug)) slug = `${base}-${n++}`;
+    return slug;
+  }
+  const parseItems = o => {
+    try { const it = typeof o.items === 'string' ? JSON.parse(o.items) : o.items;
+      return Array.isArray(it) ? it : []; } catch { return []; }
+  };
+  const scheduleReports = () => {
+    clearTimeout(reportTimer);
+    reportTimer = setTimeout(() => { if (activeMainTab === 'reports') renderReports(); }, 800);
+  };
 
   const $ = id => document.getElementById(id);
 
@@ -601,12 +719,13 @@
     document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
     document.querySelectorAll('.section-content').forEach(el => el.classList.toggle('active', el.id === 'section-'+tab));
     
-    const titles = { pedidos: 'Pedidos', produtos: 'Produtos', reports: 'Relatórios', config: 'Ajustes' };
+    const titles = { pedidos: 'Pedidos', produtos: 'Produtos', reports: 'Dashboard', promocoes: 'Promoções', config: 'Ajustes' };
     $('currentTabTitle').textContent = titles[tab] || 'Painel';
 
     if (tab === 'pedidos') renderOrders();
     if (tab === 'produtos') renderProducts();
     if (tab === 'reports') renderReports();
+    if (tab === 'promocoes') renderCoupons();
     if (tab === 'config') renderConfig();
   };
 
@@ -627,14 +746,20 @@
 
   async function refreshData() {
     showLoading(true);
-    await Promise.all([loadOrders(), loadProducts(), loadConfig()]);
+    await Promise.all([loadOrders(), loadProducts(), loadConfig(), loadCoupons(), loadLoyalty()]);
     showLoading(false);
     if (activeMainTab === 'reports') renderReports();
   }
   window.refreshData = refreshData;
 
   async function loadOrders() {
-    const { data } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+    // Janela de 90 dias (dashboard usa até 30) + pedidos em aberto
+    // de qualquer data, para a fila nunca sumir. Limite de segurança.
+    const since = new Date(Date.now() - 90 * 864e5).toISOString();
+    const { data } = await supabase.from('orders').select('*')
+      .or(`created_at.gte.${since},status.in.(pendente,pago,preparando,pronto)`)
+      .order('created_at', { ascending: false })
+      .limit(1000);
     orders = data || [];
     orders.forEach(o => knownIds.add(o.id));
     updateOrderStats();
@@ -661,6 +786,19 @@
     }
   }
 
+  async function loadCoupons() {
+    const { data, error } = await supabase.from('coupons')
+      .select('*').order('created_at', { ascending: false });
+    coupons = error ? [] : (data || []);
+    if (activeMainTab === 'promocoes') renderCoupons();
+  }
+
+  async function loadLoyalty() {
+    const { data, error } = await supabase.from('loyalty')
+      .select('device_id,total_orders,gift_cards');
+    loyalty = error ? [] : (data || []);
+  }
+
   /* ═══════════════════════ REALTIME ═══════════════════════ */
   function subscribeRealtime() {
     if (rtChannel) supabase.removeChannel(rtChannel);
@@ -680,7 +818,7 @@
       }
       updateOrderStats(); 
       if (activeMainTab === 'pedidos') renderOrders();
-      if (activeMainTab === 'reports') renderReports();
+      scheduleReports();
     }).subscribe(s => {
       $('realtimeDot').className = 'realtime-dot ' + (s === 'SUBSCRIBED' ? 'connected' : 'error');
       if (s === 'CLOSED' || s === 'CHANNEL_ERROR') setTimeout(subscribeRealtime, 5000);
@@ -709,51 +847,67 @@
     $('badge-pedidos').style.display = (cnt('pendente') + cnt('pago')) ? 'inline-flex' : 'none';
   }
 
+  const PAYMENT_LABELS = { pix:'Pix', debito:'Débito', crédito:'Crédito', credito:'Crédito',
+    dinheiro:'Dinheiro', cartao:'Cartão', cartão:'Cartão' };
+
   function renderOrders() {
     const container = $('ordersContainer');
     const filtered = orders.filter(o => activeOrderTab === 'todos' ? true : o.status === activeOrderTab);
     if (!filtered.length) { container.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>Nenhum pedido aqui.</p></div>'; return; }
-    
+
     container.innerHTML = filtered.map(o => {
-      const items = typeof o.items === 'string' ? JSON.parse(o.items) : o.items;
+      const items = parseItems(o);
+      const oid = esc(o.id);
+      const notes = o.notes || o.special_notes || '';
+      const payment = PAYMENT_LABELS[String(o.payment_method || '').toLowerCase()]
+        || o.payment_method || '';
+      const delivery = o.delivery_type === 'retirada' ? '🏪 Retirada no local'
+        : o.delivery_type === 'entrega' ? '🛵 Entrega' : '';
       const statusBtn = {
-        pendente: `<button class="btn btn-primary" style="background:#3d1a14; color:#ff9f8a" onclick="updateStatus('${o.id}','preparando')"><i class="fas fa-fire"></i> Preparar</button>`,
-        pago: `<button class="btn btn-primary" style="background:#1a2a3a; color:#4dd0e1" onclick="updateStatus('${o.id}','preparando')"><i class="fas fa-fire"></i> Preparar</button>`,
-        preparando: `<button class="btn btn-primary" style="background:#3a3310; color:var(--yellow)" onclick="updateStatus('${o.id}','pronto')"><i class="fas fa-bell"></i> Pronto</button>`,
-        pronto: `<button class="btn btn-primary" style="background:#1a3320; color:var(--green)" onclick="updateStatus('${o.id}','entregue')"><i class="fas fa-motorcycle"></i> Entregue</button>`
+        pendente: `<button class="btn btn-primary" style="background:#3d1a14; color:#ff9f8a" onclick="updateStatus('${oid}','preparando')"><i class="fas fa-fire"></i> Preparar</button>`,
+        pago: `<button class="btn btn-primary" style="background:#1a2a3a; color:#4dd0e1" onclick="updateStatus('${oid}','preparando')"><i class="fas fa-fire"></i> Preparar</button>`,
+        preparando: `<button class="btn btn-primary" style="background:#3a3310; color:var(--yellow)" onclick="updateStatus('${oid}','pronto')"><i class="fas fa-bell"></i> Pronto</button>`,
+        pronto: `<button class="btn btn-primary" style="background:#1a3320; color:var(--green)" onclick="updateStatus('${oid}','entregue')"><i class="fas fa-motorcycle"></i> Entregue</button>`
       }[o.status] || '';
 
       return `
-        <div class="order-card" id="card-${o.id}">
-          <div class="order-summary" onclick="toggleCard('${o.id}')">
+        <div class="order-card" id="card-${oid}">
+          <div class="order-summary" onclick="toggleCard('${oid}')">
             <div class="order-summary-left">
-              <div class="order-meta"><span class="order-id">#${o.id.slice(-6).toUpperCase()}</span> <span class="order-time">${new Date(o.created_at).toLocaleTimeString()}</span></div>
-              <div class="order-client-name">${o.client_name || 'Cliente'}</div>
+              <div class="order-meta"><span class="order-id">#${esc(String(o.id).slice(-6).toUpperCase())}</span> <span class="order-time">${new Date(o.created_at).toLocaleString('pt-BR')}</span></div>
+              <div class="order-client-name">${esc(o.client_name || 'Cliente')}</div>
+              ${o.client_phone ? `<div class="order-meta">${esc(o.client_phone)}</div>` : ''}
             </div>
             <div class="order-summary-right">
-              <span class="order-status ${o.status}">${o.status}</span>
-              <span class="order-total-preview">R$ ${Number(o.total).toFixed(2)}</span>
+              <span class="order-status ${esc(o.status)}">${esc(o.status)}</span>
+              <span class="order-total-preview">${money(o.total)}</span>
             </div>
           </div>
           <div class="order-body"><div class="order-body-inner">
-            ${o.client_address ? `<div class="order-section"><div class="order-section-label">Endereço</div><div>${o.client_address}</div></div>` : ''}
+            ${(payment || delivery || o.coupon_code) ? `<div class="order-section"><div class="order-section-label">Pagamento e entrega</div>
+              <div class="order-extra">
+                ${payment ? `💳 ${esc(payment)}<br>` : ''}
+                ${delivery ? `${delivery}<br>` : ''}
+                ${o.coupon_code ? `🎟️ Cupom ${esc(o.coupon_code)}${Number(o.discount) > 0 ? ` (− ${money(o.discount)})` : ''}` : ''}
+              </div></div>` : ''}
+            ${o.client_address ? `<div class="order-section"><div class="order-section-label">Endereço</div><div>${esc(o.client_address)}</div></div>` : ''}
             <div class="order-section"><div class="order-section-label">Itens</div>
-              ${items.map(it => `<div class="item-row"><span><span class="item-qty">${it.qty}x</span>${it.nome}</span><span>R$ ${Number(it.preco * it.qty).toFixed(2)}</span></div>`).join('')}
+              ${items.map(it => `<div class="item-row"><span><span class="item-qty">${esc(it.qty)}x</span>${esc(it.nome)}${it.sabor ? ` (${esc(it.sabor)})` : ''}</span><span>${money(Number(it.preco || 0) * Number(it.qty || 0))}</span></div>`).join('')}
             </div>
-            ${o.special_notes ? `<div class="order-section"><div class="order-section-label">Observações</div><div style="color:var(--yellow)">${o.special_notes}</div></div>` : ''}
-            
-            <div id="rejection-${o.id}" class="rejection-wrap" style="display:none; margin-top:10px; background:rgba(255,0,0,0.05); padding:10px; border-radius:8px">
-              <textarea id="reason-${o.id}" class="rejection-input" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px; border-radius:6px; margin-bottom:8px" placeholder="Motivo do cancelamento..."></textarea>
+            ${notes ? `<div class="order-section"><div class="order-section-label">Observações</div><div style="color:var(--yellow)">${esc(notes)}</div></div>` : ''}
+
+            <div id="rejection-${oid}" class="rejection-wrap" style="display:none; margin-top:10px; background:rgba(255,0,0,0.05); padding:10px; border-radius:8px">
+              <textarea id="reason-${oid}" class="rejection-input" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px; border-radius:6px; margin-bottom:8px" placeholder="Motivo do cancelamento..."></textarea>
               <div style="display:flex; gap:8px">
-                <button class="btn" onclick="toggleRejection('${o.id}', false)">Voltar</button>
-                <button class="btn btn-remove" style="flex:1" onclick="confirmRejection('${o.id}')">Confirmar</button>
+                <button class="btn" onclick="toggleRejection('${oid}', false)">Voltar</button>
+                <button class="btn btn-remove" style="flex:1" onclick="confirmRejection('${oid}')">Confirmar</button>
               </div>
             </div>
 
-            <div class="order-actions" id="actions-${o.id}">
+            <div class="order-actions" id="actions-${oid}">
               ${statusBtn}
-              ${o.status === 'pendente' ? `<button class="btn btn-remove" onclick="toggleRejection('${o.id}', true)"><i class="fas fa-times"></i></button>` : ''}
-              <button class="btn" onclick="removeOrder('${o.id}')"><i class="fas fa-trash"></i></button>
+              ${o.status === 'pendente' ? `<button class="btn btn-remove" onclick="toggleRejection('${oid}', true)"><i class="fas fa-times"></i></button>` : ''}
+              <button class="btn" onclick="removeOrder('${oid}')"><i class="fas fa-trash"></i></button>
             </div>
           </div></div>
         </div>`;
@@ -790,7 +944,7 @@
     const container = $('categoryFilter');
     const cats = [{id:'todas', name:'Todas'}, ...categories];
     container.innerHTML = cats.map(c => `
-      <button class="btn ${activeCatFilter === c.id ? 'btn-primary' : ''}" onclick="filterByCat('${c.id}')">${c.name}</button>
+      <button class="btn ${activeCatFilter === c.id ? 'btn-primary' : ''}" onclick="filterByCat('${esc(c.id)}')">${esc(c.name)}</button>
     `).join('');
   }
 
@@ -811,16 +965,16 @@
       <div class="product-card" style="padding:10px; flex-direction:row; align-items:center; justify-content:space-between; gap:10px">
         <div style="display:flex; align-items:center; gap:12px">
           <div style="width:32px; height:32px; background:var(--bg3); display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--pink-dark)">
-            <i class="fas ${c.icon || 'fa-tag'}"></i>
+            <i class="fas ${esc(c.icon || 'fa-tag')}"></i>
           </div>
           <div>
-            <div style="font-weight:600; font-size:0.9rem">${c.name}</div>
+            <div style="font-weight:600; font-size:0.9rem">${esc(c.name)}</div>
             <div style="font-size:0.7rem; color:var(--text-muted)">Ordem: ${c.sort_order}</div>
           </div>
         </div>
         <div style="display:flex; gap:8px">
-          <button class="btn" onclick="openEditCategory('${c.id}')"><i class="fas fa-pen"></i></button>
-          <button class="btn btn-remove" onclick="deleteCategory('${c.id}')"><i class="fas fa-trash"></i></button>
+          <button class="btn" onclick="openEditCategory('${esc(c.id)}')"><i class="fas fa-pen"></i></button>
+          <button class="btn btn-remove" onclick="deleteCategory('${esc(c.id)}')"><i class="fas fa-trash"></i></button>
         </div>
       </div>
     `).join('');
@@ -839,21 +993,27 @@
   window.closeEditCategory = () => $('modalEditCategory').style.display = 'none';
 
   window.saveCategoryEdit = async () => {
+    const name = $('editCatName').value.trim();
+    if (!name) return showError('Dê um nome à categoria.');
     const cat = {
-      name: $('editCatName').value,
-      icon: $('editCatIcon').value,
+      name,
+      icon: $('editCatIcon').value.trim() || 'fa-tag',
       sort_order: parseInt($('editCatOrder').value) || 0
     };
     let error;
     if (editingCatId) ({ error } = await supabase.from('categories').update(cat).eq('id', editingCatId));
-    else ({ error } = await supabase.from('categories').insert([cat]));
+    else {
+      // categories.id é text (slug) sem default: gerar aqui.
+      cat.id = uniqueSlug(name, new Set(categories.map(c => c.id)));
+      ({ error } = await supabase.from('categories').insert([cat]));
+    }
 
     if (!error) {
       showSuccess('Categoria salva!');
       closeEditCategory();
       await loadProducts();
       renderCategoryManagerList();
-    } else showError('Erro ao salvar categoria.');
+    } else showError('Erro ao salvar categoria: ' + error.message);
   };
 
   window.deleteCategory = async (id) => {
@@ -869,31 +1029,53 @@
     } else showError('Erro ao remover.');
   };
 
+  const promoAtiva = p => !!p.is_promo && Number(p.promo_price) > 0
+    && Number(p.promo_price) < Number(p.price)
+    && (!p.promo_until || new Date(p.promo_until) > new Date());
+
   function renderProducts() {
     const container = $('productsContainer');
     const filtered = activeCatFilter === 'todas' ? products : products.filter(p => p.category_id === activeCatFilter);
     container.innerHTML = filtered.map(p => {
-      const imgPath = p.image_url && p.image_url.startsWith('/') ? p.image_url : `/${p.image_url}`;
+      const imgPath = p.image_url && p.image_url.startsWith('/') ? p.image_url : `/${p.image_url || ''}`;
+      const promo = promoAtiva(p);
       return `
       <div class="product-card">
-        <img src="${imgPath}" class="product-img" onerror="console.warn('[admin] falha imagem:', this.src); this.onerror=null; this.src='/assets/images/placeholder.jpg'">
+        <img src="${esc(imgPath)}" class="product-img" alt="${esc(p.name)}" loading="lazy" onerror="this.onerror=null; this.src='/assets/images/placeholder.jpg'">
         <div class="product-body">
-          <div class="product-name">${p.name}</div>
-          <div class="product-price">R$ ${Number(p.price).toFixed(2)}</div>
+          <div class="product-name">${esc(p.name)}${promo ? '<span class="promo-tag">PROMO</span>' : ''}</div>
+          <div class="product-price">${promo ? `<span class="price-old">${money(p.price)}</span>` : ''}${money(promo ? p.promo_price : p.price)}</div>
+          <div class="quick-price">
+            <input type="number" step="0.01" min="0" id="quick-price-${esc(p.id)}" value="${Number(p.price).toFixed(2)}" aria-label="Preço rápido de ${esc(p.name)}">
+            <button class="btn" onclick="saveQuickPrice('${esc(p.id)}')" title="Salvar preço"><i class="fas fa-check"></i></button>
+          </div>
         </div>
         <div class="product-actions">
-          <button class="btn-toggle ${p.is_active ? 'active' : 'inactive'}" onclick="toggleProduct('${p.id}', ${p.is_active})">
+          <button class="btn-toggle ${p.is_active ? 'active' : 'inactive'}" onclick="toggleProduct('${esc(p.id)}', ${!!p.is_active})">
             ${p.is_active ? 'ATIVO' : 'OFF'}
           </button>
-          <button class="btn" onclick="openEditProduct('${p.id}')"><i class="fas fa-pen"></i></button>
-          <button class="btn-toggle featured-btn ${p.is_featured ? 'active' : ''}" onclick="toggleFeatured('${p.id}', ${p.is_featured})">
+          <button class="btn" onclick="openEditProduct('${esc(p.id)}')"><i class="fas fa-pen"></i></button>
+          <button class="btn-toggle featured-btn ${p.is_featured ? 'active' : ''}" onclick="toggleFeatured('${esc(p.id)}', ${!!p.is_featured})">
             <i class="fas fa-star"></i>
           </button>
-          <button class="btn btn-remove" onclick="deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button>
+          <button class="btn btn-remove" onclick="deleteProduct('${esc(p.id)}')"><i class="fas fa-trash"></i></button>
         </div>
       </div>
     `;}).join('');
   }
+
+  window.saveQuickPrice = async (id) => {
+    const input = $('quick-price-' + id);
+    const price = parseFloat(String(input.value).replace(',', '.'));
+    if (!Number.isFinite(price) || price < 0) return showError('Preço inválido.');
+    const { data, error } = await supabase.from('products')
+      .update({ price }).eq('id', id).select().single();
+    if (error) return showError('Erro ao salvar preço: ' + error.message);
+    const idx = products.findIndex(p => p.id === id);
+    if (idx !== -1) products[idx] = data;
+    showSuccess('Preço atualizado!');
+    renderProducts();
+  };
 
   window.deleteProduct = async (id) => {
     if (!confirm('Excluir este produto permanentemente?')) return;
@@ -938,55 +1120,272 @@
     renderProducts();
   };
 
-  /* ═══════════════════════ RELATÓRIOS (FASE 4) ═══════════════════════ */
+  /* ═══════════════════════ DASHBOARD ═══════════════════════ */
+  window.setReportPeriod = (days) => {
+    reportPeriod = days;
+    document.querySelectorAll('.period-btn').forEach(b =>
+      b.classList.toggle('active', Number(b.dataset.period) === days));
+    renderReports();
+  };
+
+  const startOfDay = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+
+  function drawChart(id, config) {
+    const el = $(id);
+    if (!el || typeof Chart === 'undefined') return;
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(el, config);
+  }
+  const CHART_COLORS = ['#d98f7a','#7ee2a0','#4dd0e1','#ffdd57','#c64dcc','#ff9f8a','#8ab4f8'];
+  const axisStyle = { ticks: { color: '#888880' }, grid: { color: 'rgba(255,255,255,0.06)' } };
+
   function renderReports() {
-    const today = new Date().toLocaleDateString('pt-BR');
-    $('reportDateText').textContent = today;
+    const now = new Date();
+    const from = startOfDay(now); from.setDate(from.getDate() - (reportPeriod - 1));
+    $('reportDateText').textContent = reportPeriod === 1
+      ? 'Hoje, ' + now.toLocaleDateString('pt-BR')
+      : `Últimos ${reportPeriod} dias`;
 
-    const todayOrders = orders.filter(o => {
-      const orderDate = new Date(o.created_at).toLocaleDateString('pt-BR');
-      return orderDate === today && o.status === 'entregue';
-    });
+    const inPeriod = orders.filter(o => new Date(o.created_at) >= from);
+    const delivered = inPeriod.filter(o => o.status === 'entregue');
+    const cancelled = inPeriod.filter(o => o.status === 'cancelado');
+    const revenue = delivered.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-    const revenue = todayOrders.reduce((sum, o) => sum + Number(o.total), 0);
-    $('reportRevenue').textContent = `R$ ${revenue.toFixed(2)}`;
-    $('reportOrderCount').textContent = `${todayOrders.length} pedidos concluídos hoje`;
+    $('kpiRevenue').textContent = money(revenue);
+    $('kpiRevenueSub').textContent = `${delivered.length} pedidos entregues`;
+    $('kpiOrders').textContent = inPeriod.length;
+    $('kpiOrdersSub').textContent = `${delivered.length} entregues · ${inPeriod.length - delivered.length - cancelled.length} em andamento`;
+    $('kpiTicket').textContent = money(delivered.length ? revenue / delivered.length : 0);
+    $('kpiCancels').textContent = cancelled.length;
+    $('kpiCancelsSub').textContent = inPeriod.length
+      ? `${(cancelled.length / inPeriod.length * 100).toFixed(1)}% dos pedidos` : 'no período';
 
-    // Itens mais vendidos
-    const itemMap = {};
-    orders.forEach(o => {
-      if (o.status !== 'entregue' && o.status !== 'cancelado') return;
-      const items = typeof o.items === 'string' ? JSON.parse(o.items) : o.items;
-      items.forEach(it => {
-        itemMap[it.nome] = (itemMap[it.nome] || 0) + Number(it.qty);
+    /* Vendas: por hora (hoje) ou por dia (7/30) — só entregues */
+    let labels, values, counts;
+    if (reportPeriod === 1) {
+      $('chartSalesTitle').textContent = 'Faturamento por hora (hoje)';
+      labels = Array.from({ length: 24 }, (_, h) => `${h}h`);
+      values = Array(24).fill(0); counts = Array(24).fill(0);
+      delivered.forEach(o => {
+        const h = new Date(o.created_at).getHours();
+        values[h] += Number(o.total || 0); counts[h]++;
       });
+    } else {
+      $('chartSalesTitle').textContent = `Faturamento por dia (${reportPeriod} dias)`;
+      labels = []; values = []; counts = [];
+      for (let i = reportPeriod - 1; i >= 0; i--) {
+        const d = startOfDay(now); d.setDate(d.getDate() - i);
+        labels.push(d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
+        const dayOrders = delivered.filter(o =>
+          startOfDay(o.created_at).getTime() === d.getTime());
+        values.push(dayOrders.reduce((sum, o) => sum + Number(o.total || 0), 0));
+        counts.push(dayOrders.length);
+      }
+    }
+    drawChart('chartSales', {
+      type: 'bar',
+      data: { labels, datasets: [
+        { label: 'Faturamento (R$)', data: values, backgroundColor: '#d98f7a', borderRadius: 6, yAxisID: 'y' },
+        { label: 'Pedidos', data: counts, type: 'line', borderColor: '#7ee2a0',
+          backgroundColor: '#7ee2a0', tension: 0.3, yAxisID: 'y1' }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#f0ebe8' } } },
+        scales: { x: axisStyle, y: { ...axisStyle, beginAtZero: true },
+                  y1: { ...axisStyle, beginAtZero: true, position: 'right',
+                        grid: { drawOnChartArea: false } } } }
     });
 
-    const topItems = Object.entries(itemMap).sort((a,b) => b[1] - a[1]).slice(0, 5);
-    $('topItemsList').innerHTML = topItems.length ? topItems.map(([name, qty]) => `
-      <div class="top-item-row">
-        <span class="top-item-name">${name}</span>
-        <span class="top-item-qty">${qty}x</span>
-      </div>
-    `).join('') : '<div style="text-align:center; padding:1rem; color:var(--text-muted)">Sem dados suficientes.</div>';
+    /* Pagamento (entregues) */
+    const payMap = {};
+    delivered.forEach(o => {
+      const key = PAYMENT_LABELS[String(o.payment_method || '').toLowerCase()]
+        || o.payment_method || 'Não informado';
+      payMap[key] = (payMap[key] || 0) + Number(o.total || 0);
+    });
+    drawChart('chartPayment', {
+      type: 'doughnut',
+      data: { labels: Object.keys(payMap), datasets: [{
+        data: Object.values(payMap), backgroundColor: CHART_COLORS, borderColor: '#1a1a1a' }]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#f0ebe8' } } } }
+    });
 
-    // Clientes recorrentes
+    /* Dia da semana (entregues no período) */
+    const week = Array(7).fill(0);
+    delivered.forEach(o => week[new Date(o.created_at).getDay()]++);
+    drawChart('chartWeekday', {
+      type: 'bar',
+      data: { labels: ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], datasets: [{
+        label: 'Pedidos entregues', data: week, backgroundColor: '#4dd0e1', borderRadius: 6 }]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: axisStyle, y: { ...axisStyle, beginAtZero: true, ticks: { ...axisStyle.ticks, stepSize: 1 } } } }
+    });
+
+    /* Top produtos com receita (sem cancelados) */
+    const itemMap = {};
+    delivered.forEach(o => parseItems(o).forEach(it => {
+      const nome = it.nome || 'Item';
+      itemMap[nome] = itemMap[nome] || { qty: 0, receita: 0 };
+      itemMap[nome].qty += Number(it.qty || 0);
+      itemMap[nome].receita += Number(it.preco || 0) * Number(it.qty || 0);
+    }));
+    const topItems = Object.entries(itemMap)
+      .sort((a, b) => b[1].receita - a[1].receita).slice(0, 8);
+    $('topItemsList').innerHTML = topItems.length ? topItems.map(([name, v]) => `
+      <div class="top-item-row">
+        <span class="top-item-name">${esc(name)}</span>
+        <span style="color:var(--text-muted); font-size:0.8rem">${money(v.receita)}</span>
+        <span class="top-item-qty">${v.qty}x</span>
+      </div>`).join('')
+      : '<div style="text-align:center; padding:1rem; color:var(--text-muted)">Sem pedidos entregues no período.</div>';
+
+    /* Clientes recorrentes */
     const clientMap = {};
-    orders.forEach(o => {
-      if (o.status !== 'entregue') return;
+    delivered.forEach(o => {
       const key = o.client_phone || o.client_name;
       if (!key) return;
-      clientMap[key] = (clientMap[key] || 0) + 1;
+      clientMap[key] = clientMap[key] || { nome: o.client_name || key, pedidos: 0, gasto: 0 };
+      clientMap[key].pedidos++;
+      clientMap[key].gasto += Number(o.total || 0);
     });
-
-    const topClients = Object.entries(clientMap).sort((a,b) => b[1] - a[1]).slice(0, 5);
-    $('topClientsList').innerHTML = topClients.length ? topClients.map(([name, count]) => `
+    const topClients = Object.values(clientMap)
+      .sort((a, b) => b.pedidos - a.pedidos || b.gasto - a.gasto).slice(0, 8);
+    $('topClientsList').innerHTML = topClients.length ? topClients.map(c => `
       <div class="top-item-row">
-        <span class="top-item-name">${name}</span>
-        <span class="top-item-qty">${count} ped.</span>
-      </div>
-    `).join('') : '<div style="text-align:center; padding:1rem; color:var(--text-muted)">Sem dados suficientes.</div>';
+        <span class="top-item-name">${esc(c.nome)}</span>
+        <span style="color:var(--text-muted); font-size:0.8rem">${money(c.gasto)}</span>
+        <span class="top-item-qty">${c.pedidos} ped.</span>
+      </div>`).join('')
+      : '<div style="text-align:center; padding:1rem; color:var(--text-muted)">Sem dados no período.</div>';
+
+    /* Cupons */
+    const withCoupon = inPeriod.filter(o => o.coupon_code && o.status !== 'cancelado');
+    const desconto = withCoupon.reduce((sum, o) => sum + Number(o.discount || 0), 0);
+    $('couponStats').innerHTML = `
+      <div class="top-item-row"><span class="top-item-name">Pedidos com cupom</span><span class="top-item-qty">${withCoupon.length}</span></div>
+      <div class="top-item-row"><span class="top-item-name">Desconto concedido</span><span class="top-item-qty">${money(desconto)}</span></div>
+      <div class="top-item-row"><span class="top-item-name">Cupons ativos</span><span class="top-item-qty">${coupons.filter(c => c.is_active).length}</span></div>`;
+
+    /* Fidelidade (estado atual, sem período) */
+    const perto = loyalty.filter(l => (Number(l.total_orders) % 10) >= 7
+      && Number(l.total_orders) % 10 !== 0).length;
+    const gifts = loyalty.reduce((sum, l) =>
+      sum + (Array.isArray(l.gift_cards) ? l.gift_cards.filter(g => !g.usado).length : 0), 0);
+    $('loyaltyStats').innerHTML = `
+      <div class="top-item-row"><span class="top-item-name">Clientes no programa</span><span class="top-item-qty">${loyalty.length}</span></div>
+      <div class="top-item-row"><span class="top-item-name">Perto do gift card (7–9/10)</span><span class="top-item-qty">${perto}</span></div>
+      <div class="top-item-row"><span class="top-item-name">Gift cards disponíveis</span><span class="top-item-qty">${gifts}</span></div>`;
   }
+
+  /* ═══════════════════════ CUPONS ═══════════════════════ */
+  function renderCoupons() {
+    const list = $('couponsList');
+    if (!coupons.length) {
+      list.innerHTML = '<div class="empty-state"><i class="fas fa-ticket"></i><p>Nenhum cupom criado ainda.</p></div>';
+      return;
+    }
+    list.innerHTML = coupons.map(c => {
+      const expirado = c.valid_until && new Date(c.valid_until) <= new Date();
+      const esgotado = c.max_uses != null && Number(c.current_uses) >= Number(c.max_uses);
+      const estado = !c.is_active ? 'desativado' : expirado ? 'expirado' : esgotado ? 'esgotado' : 'ativo';
+      return `
+      <div class="coupon-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px">
+          <div>
+            <span class="coupon-code">${esc(c.code)}</span>
+            <span class="promo-tag" style="${estado === 'ativo' ? '' : 'background:#3d1a14; color:#ff9f8a'}">${estado.toUpperCase()}</span>
+            <div class="coupon-meta">
+              ${Number(c.discount_percent)}% de desconto
+              ${Number(c.min_order_value) > 0 ? ` · pedido mínimo ${money(c.min_order_value)}` : ''}<br>
+              Usos: ${Number(c.current_uses || 0)}${c.max_uses != null ? ` de ${Number(c.max_uses)}` : ' (sem limite)'}
+              ${c.valid_until ? `<br>Válido até ${new Date(c.valid_until).toLocaleString('pt-BR')}` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:8px">
+            <button class="btn" onclick="toggleCoupon('${esc(c.id)}', ${!!c.is_active})" title="${c.is_active ? 'Desativar' : 'Ativar'}"><i class="fas fa-power-off"></i></button>
+            <button class="btn" onclick="openEditCoupon('${esc(c.id)}')"><i class="fas fa-pen"></i></button>
+            <button class="btn btn-remove" onclick="deleteCoupon('${esc(c.id)}')"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  window.resetCouponForm = () => {
+    editingCouponId = null;
+    $('couponFormTitle').textContent = 'Novo cupom';
+    ['couponCode','couponPercent','couponMin','couponMaxUses','couponUntil']
+      .forEach(id => $(id).value = '');
+    $('couponActive').checked = true;
+  };
+
+  window.openEditCoupon = (id) => {
+    const c = coupons.find(x => x.id === id);
+    if (!c) return;
+    editingCouponId = id;
+    $('couponFormTitle').textContent = 'Editar cupom ' + c.code;
+    $('couponCode').value = c.code;
+    $('couponPercent').value = c.discount_percent;
+    $('couponMin').value = c.min_order_value ?? '';
+    $('couponMaxUses').value = c.max_uses ?? '';
+    $('couponUntil').value = c.valid_until
+      ? new Date(c.valid_until).toISOString().slice(0, 16) : '';
+    $('couponActive').checked = !!c.is_active;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.saveCoupon = async () => {
+    const code = $('couponCode').value.trim().toUpperCase();
+    if (!code) return showError('Dê um código ao cupom.');
+    const percent = parseInt($('couponPercent').value, 10);
+    if (!Number.isFinite(percent) || percent < 1 || percent > 100)
+      return showError('Desconto precisa ser de 1 a 100%.');
+    const minRaw = $('couponMin').value.trim();
+    const min = minRaw === '' ? 0 : parseFloat(minRaw.replace(',', '.'));
+    if (!Number.isFinite(min) || min < 0) return showError('Pedido mínimo inválido.');
+    const maxRaw = $('couponMaxUses').value.trim();
+    const maxUses = maxRaw === '' ? null : parseInt(maxRaw, 10);
+    if (maxUses !== null && (!Number.isFinite(maxUses) || maxUses < 1))
+      return showError('Limite de usos inválido.');
+    const untilRaw = $('couponUntil').value;
+
+    const coupon = {
+      code, discount_percent: percent, min_order_value: min,
+      max_uses: maxUses,
+      valid_until: untilRaw ? new Date(untilRaw).toISOString() : null,
+      is_active: $('couponActive').checked
+    };
+    let error;
+    if (editingCouponId)
+      ({ error } = await supabase.from('coupons').update(coupon).eq('id', editingCouponId));
+    else
+      ({ error } = await supabase.from('coupons').insert([coupon]));
+
+    if (error) return showError('Erro ao salvar cupom: ' + error.message);
+    showSuccess('Cupom salvo!');
+    resetCouponForm();
+    await loadCoupons();
+  };
+
+  window.toggleCoupon = async (id, current) => {
+    const { error } = await supabase.from('coupons')
+      .update({ is_active: !current }).eq('id', id);
+    if (error) return showError('Erro: ' + error.message);
+    showSuccess(!current ? 'Cupom ativado!' : 'Cupom desativado!');
+    await loadCoupons();
+  };
+
+  window.deleteCoupon = async (id) => {
+    if (!confirm('Excluir este cupom permanentemente?')) return;
+    const { error } = await supabase.from('coupons').delete().eq('id', id);
+    if (error) return showError('Erro ao excluir: ' + error.message);
+    showSuccess('Cupom excluído!');
+    if (editingCouponId === id) resetCouponForm();
+    await loadCoupons();
+  };
+
 
   /* ═══════════════════════ CONFIGURAÇÕES ═══════════════════════ */
   function renderConfig() {
@@ -1052,7 +1451,8 @@
   window.openAddProduct = () => {
     editingProdId = null;
     $('modalProductTitle').textContent = 'Novo Produto';
-    ['Name','Price','Desc','Image','Portion'].forEach(f => $('editProd'+f).value = '');
+    ['Name','Price','Desc','Image','Portion','PromoPrice','PromoUntil'].forEach(f => $('editProd'+f).value = '');
+    $('editProdIsPromo').checked = false;
     renderCategorySelect();
     $('modalEditProduct').style.display = 'flex';
   };
@@ -1067,33 +1467,61 @@
     $('editProdDesc').value = p.description || '';
     $('editProdImage').value = p.image_url || '';
     $('editProdPortion').value = p.portion || '';
+    $('editProdPromoPrice').value = p.promo_price ?? '';
+    $('editProdPromoUntil').value = p.promo_until
+      ? new Date(p.promo_until).toISOString().slice(0, 16) : '';
+    $('editProdIsPromo').checked = !!p.is_promo;
     renderCategorySelect(p.category_id);
     $('modalEditProduct').style.display = 'flex';
   };
 
   function renderCategorySelect(selectedId) {
     const select = $('editProdCategory');
-    select.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${c.name}</option>`).join('');
+    select.innerHTML = categories.map(c => `<option value="${esc(c.id)}" ${c.id === selectedId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
   }
 
   window.closeProductModal = () => { $('modalEditProduct').style.display = 'none'; editingProdId = null; };
 
   window.saveProductEdit = async () => {
+    const name = $('editProdName').value.trim();
+    if (!name) return showError('Dê um nome ao produto.');
+    const price = parseFloat(String($('editProdPrice').value).replace(',', '.'));
+    if (!Number.isFinite(price) || price < 0) return showError('Preço inválido.');
+
+    const promoRaw = $('editProdPromoPrice').value.trim();
+    const promoPrice = promoRaw === '' ? null
+      : parseFloat(promoRaw.replace(',', '.'));
+    if (promoPrice !== null && (!Number.isFinite(promoPrice) || promoPrice < 0))
+      return showError('Preço promocional inválido.');
+    if (promoPrice !== null && promoPrice >= price)
+      return showError('Preço promo precisa ser menor que o preço normal.');
+
+    const promoUntilRaw = $('editProdPromoUntil').value;
     const p = {
-      name: $('editProdName').value,
-      price: parseFloat($('editProdPrice').value),
+      name, price,
       description: $('editProdDesc').value,
-      image_url: $('editProdImage').value,
+      image_url: $('editProdImage').value.trim(),
       portion: $('editProdPortion').value,
       category_id: $('editProdCategory').value,
-      is_active: true
+      promo_price: promoPrice,
+      promo_until: promoUntilRaw ? new Date(promoUntilRaw).toISOString() : null,
+      is_promo: promoPrice !== null && $('editProdIsPromo').checked
     };
     let error;
-    if (editingProdId) ({ error } = await supabase.from('products').update(p).eq('id', editingProdId));
-    else ({ error } = await supabase.from('products').insert([p]));
+    if (editingProdId) {
+      // Não mexer em is_active: editar não reativa item esgotado.
+      ({ error } = await supabase.from('products').update(p).eq('id', editingProdId));
+    } else {
+      // products.id é text (slug) sem default: gerar aqui.
+      p.id = uniqueSlug(name, new Set(products.map(x => x.id)));
+      p.is_active = true;
+      ({ error } = await supabase.from('products').insert([p]));
+    }
 
-    if(!error) { showSuccess('Produto salvo!'); closeProductModal(); await loadProducts(); }
-    else showError('Erro ao salvar.');
+    if (!error) { showSuccess('Produto salvo!'); closeProductModal(); await loadProducts(); }
+    else if (/promo_price|promo_until/.test(error.message || ''))
+      showError('Falta aplicar a migration de promoção no banco (20261221_admin_promo.sql).');
+    else showError('Erro ao salvar: ' + error.message);
   };
 
   /* ═══════════════════════ ALERTAS ═══════════════════════ */

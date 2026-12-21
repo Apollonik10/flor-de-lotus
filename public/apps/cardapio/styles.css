@@ -311,6 +311,8 @@ body {
   color: var(--lotus-pink-light); letter-spacing: -.01em;
 }
 .item-price sup { font-size: .7em; vertical-align: super; }
+.item-price-old { font-size: .72em; color: var(--text-dim); text-decoration: line-through; margin-right: .35rem; }
+.promo-badge { font-family: var(--font-body); font-size: .58rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1a3320; background: #7ee2a0; border-radius: 999px; padding: 2px 7px; margin-left: .4rem; vertical-align: middle; }
 
 .item-card-actions { display:flex; gap:.5rem; align-items:center; }
 
