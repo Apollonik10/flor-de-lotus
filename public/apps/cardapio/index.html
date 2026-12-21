@@ -125,6 +125,9 @@ connect-src *;
     <!-- preenchido por render.js -->
   </nav>
 
+  <!-- Vitrine "Os favoritos da casa" + Peça de novo — render.js -->
+  <section id="showcase" class="showcase" aria-label="Os favoritos da casa" hidden></section>
+
   <!-- ══════════════════════════════
        CONTEÚDO PRINCIPAL
   ══════════════════════════════ -->
@@ -187,6 +190,8 @@ connect-src *;
     </header>
 
     <div class="cart-items" id="cartItems" role="list" aria-label="Itens adicionados"></div>
+
+    <div class="cart-upsell" id="cartUpsell" aria-label="Peça também" hidden></div>
 
     <div class="cart-empty" id="cartEmpty" role="status">
       <i class="fas fa-bag-shopping" aria-hidden="true"></i>
