@@ -55,10 +55,37 @@ O app foi hospedado como **"Other"** na Vercel **sem** definir `outputDirectory`
 
 - [x] ~~Verificar deploy na Vercel após push~~ — **confirmado funcional ✅**
 - [x] ~~Limpar cache do Service Worker~~ — **validado ✅**
-- [ ] Adicionar animações e melhorias visuais no cardápio
-- [ ] Implementar sistema de pedidos / WhatsApp integration
-- [ ] Adicionar painel admin para editar o `menu.json` via interface
-- [ ] PWA: melhorar offline experience com SW atualizado
-- [ ] Testes em dispositivos móveis (Android/iOS)
+- [x] ~~Adicionar animações e melhorias visuais no cardápio~~ — **feito (dez/2026)**
+- [x] ~~Implementar sistema de pedidos / WhatsApp integration~~ — **feito (dez/2026); pedidos bloqueados até o número novo**
+- [x] ~~Adicionar painel admin~~ — **feito (dez/2026), com dashboard e promoções**
+- [x] ~~PWA: melhorar offline experience~~ — **feito (dez/2026), instalável**
+- [x] ~~Testes em dispositivos móveis (Android/iOS)~~ — **feito (dez/2026)**
 - [ ] **Fase 5:** Pagamentos PIX (Efí Bank)
-- [ ] **Fase 6:** Notificações Push & Cupons de Desconto
+- [ ] **Fase 6:** Notificações Push (base pronta, envio pendente) & ~~Cupons de Desconto~~ **feito**
+
+---
+
+## ✅ Atualização — 22/12/2026 (PRs #1–#12 mergeados em dez/2026)
+
+### Feito
+- [x] Identidade São Paulo/Vila Mara (site fechado no momento, de mudança)
+- [x] Segurança Supabase: RLS fechada, tabelas de cupons e push criadas, 89 pedidos intactos, 39 produtos com preços de São Paulo
+- [x] Sistema de pedidos com checkout completo e status acompanhável pelo cliente
+- [x] Painel admin com dashboard (Chart.js, Hoje/7/30 dias), aba Promoções com CRUD de cupons, preço promocional de/por e edição rápida de preço
+- [x] Cupons com compartilhamento pelo WhatsApp
+- [x] Vitrine de favoritos, upsell no carrinho ("Peça também") e repetir pedido
+- [x] Fidelidade: pedido a partir de R$ 50 conta, no 10º o cliente ganha vale de R$ 60
+- [x] PWA instalável (Android, iOS e desktop), screenshots e Open Graph
+- [x] Fotos dos pratos em WebP com lazy loading: 48 MB → 2,5 MB
+- [x] Animações visuais e tela de carregamento com o mascote pulando com sushi
+- [x] Hero da landing corrigido no desktop e no mobile
+- [x] Teste como cliente no celular aprovado
+
+### Pendente
+- [ ] **Fase 5:** Pix automático pela Efí (decisão do Felipe; hoje o Pix é manual)
+- [ ] Notificações push: base no banco pronta, envio ainda não ligado
+- [ ] Decisões de reabertura: número novo de WhatsApp, taxa de entrega e bairros, horários em São Paulo, data de reabertura e preços finais após as cotações
+- [ ] Botão para baixar o cardápio em PDF (adiado até corrigir os preços dos PDFs)
+- [ ] `.env` do notebook apontando para outro projeto Supabase
+- [ ] (Opcional) Refazer as screenshots do PWA após a reabertura
+- [ ] (Opcional, PR separado) Apagar as fotos originais pesadas dos pratos
