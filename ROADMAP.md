@@ -60,7 +60,7 @@ O app foi hospedado como **"Other"** na Vercel **sem** definir `outputDirectory`
 - [x] ~~Adicionar painel admin~~ — **feito (dez/2026), com dashboard e promoções**
 - [x] ~~PWA: melhorar offline experience~~ — **feito (dez/2026), instalável**
 - [x] ~~Testes em dispositivos móveis (Android/iOS)~~ — **feito (dez/2026)**
-- [ ] **Fase 5:** Pagamentos PIX (Efí Bank)
+- [ ] **Fase 5:** Pagamentos online — InfinitePay (Checkout Integrado: Pix + crédito)
 - [ ] **Fase 6:** Notificações Push (base pronta, envio pendente) & ~~Cupons de Desconto~~ **feito**
 
 ---
@@ -82,10 +82,31 @@ O app foi hospedado como **"Other"** na Vercel **sem** definir `outputDirectory`
 - [x] Teste como cliente no celular aprovado
 
 ### Pendente
-- [ ] **Fase 5:** Pix automático pela Efí (decisão do Felipe; hoje o Pix é manual)
+- [ ] **Fase 5:** Pagamento online pela InfinitePay (decisão do Felipe em 25/12/2026, trocando a Efí; hoje o Pix é manual)
 - [ ] Notificações push: base no banco pronta, envio ainda não ligado
 - [ ] Decisões de reabertura: número novo de WhatsApp, taxa de entrega e bairros, horários em São Paulo, data de reabertura e preços finais após as cotações
 - [ ] Botão para baixar o cardápio em PDF (adiado até corrigir os preços dos PDFs)
 - [ ] `.env` do notebook apontando para outro projeto Supabase
 - [ ] (Opcional) Refazer as screenshots do PWA após a reabertura
 - [ ] (Opcional, PR separado) Apagar as fotos originais pesadas dos pratos
+
+
+## 🔄 Decisão — 25/12/2026: pagamentos online pela InfinitePay (não mais Efí)
+
+Motivo (Felipe): delivery pequeno precisa de rotatividade; segurar o dinheiro do cartão por ~30 dias (Efí) é tempo demais. Na InfinitePay o Pix do Checkout Integrado tem taxa zero e o crédito à vista cai em 1 dia útil (taxas públicas de dez/2026, confirmar no painel da conta antes de ativar).
+
+### O que muda no procedimento (comparado ao plano Efí)
+- **Sem certificado:** a Efí exigia certificado digital (.p12) na integração; a InfinitePay usa handle (InfiniteTag sem o `$`) e, para opções avançadas do link, uma API Key guardada só no servidor.
+- **Checkout por redirecionamento:** o QR Code do Pix e os campos do cartão não ficam dentro do app; nosso servidor cria o link pela API, o cliente paga na página da InfinitePay (Pix ou crédito em até 12x) e volta para o app. Débito online não entra: continua na maquininha na entrega, e quem paga com saldo usa o Pix.
+- **Confirmação em duas camadas:** o webhook da InfinitePay não tem assinatura, então o pedido só é marcado como pago depois de confirmar no `payment_check` (`paid: true`). Nunca liberar só pelo aviso ou pelo retorno do cliente.
+- **Sem ambiente de teste:** validar com compra real de R$ 1,00 no Pix e estornar pelo app, se quiser.
+
+### Passos da Fase 5 (InfinitePay)
+- [ ] Conferir a conta InfinitePay do Felipe: conta de lojista, de preferência no MEI da Flor de Lótus
+- [ ] Ligar **Habilitar checkout integrado** nas Configurações do Checkout (vale na hora, sem liberação)
+- [ ] Cadastrar chave Pix na conta InfinitePay (sem ela o QR Code do Pix não gera)
+- [ ] Criar a API Key do checkout e guardar só no servidor (Supabase Edge Function), nunca no front-end nem em chat
+- [ ] Edge Function cria o link de pagamento com itens, valor e `order_nsu` = id do pedido; cliente é redirecionado e retorna ao app
+- [ ] Webhook recebe o aviso, confirma via `payment_check` e só então marca o pedido como pago no banco/admin
+- [ ] Teste real de R$ 1,00 no Pix (e um no crédito) antes de liberar para clientes
+- [ ] Manter Pix manual e pagamento na entrega como alternativas no checkout
