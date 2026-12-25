@@ -11,14 +11,7 @@
   <meta property="og:image" content="https://flor-de-lotus-psi.vercel.app/assets/images/capa.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="Flor de Lótus — sushi delivery na Vila Mara, São Paulo. Fechado no momento, de mudança para São Paulo: reabrimos em breve." />
-  <meta http-equiv="Content-Security-Policy" content="
-default-src * data: blob: 'unsafe-inline' 'unsafe-eval';
-img-src * data: blob:;
-script-src * 'unsafe-inline' 'unsafe-eval';
-style-src * 'unsafe-inline';
-font-src * data:;
-connect-src *;
-">
+  <!-- CSP: cabeçalho no vercel.json (segurança 2026-12-25) -->
   
   <title>Flor de Lótus | Culinária Oriental</title>
   
@@ -37,8 +30,8 @@ connect-src *;
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" integrity="sha256-5uKiXEwbaQh9cgd2/5Vp6WmMnsUr3VZZw0a8rKnOKNU=" crossorigin="anonymous">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="apps/cardapio/manifest.json">
@@ -814,7 +807,7 @@ Nós amamos, vcs ganharam novos clientes.</blockquote>
     <i class="fab fa-instagram" aria-hidden="true"></i>
     <span class="wa-tooltip">Instagram</span>
   </a>
-  <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js" integrity="sha256-FZsW7H2V5X9TGinSjjwYJ419Xka27I8XPDmWryGlWtw=" crossorigin="anonymous"></script>
   <script>
     'use strict';
     document.addEventListener('DOMContentLoaded', () => {

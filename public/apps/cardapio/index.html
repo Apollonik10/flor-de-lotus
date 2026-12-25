@@ -28,14 +28,7 @@
   <meta property="og:image" content="https://flor-de-lotus-psi.vercel.app/assets/images/capa.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="Cardápio digital da Flor de Lótus — sushi delivery na Vila Mara, São Paulo. Fechado no momento, de mudança para São Paulo: reabrimos em breve." />
-  <meta http-equiv="Content-Security-Policy" content="
-default-src * data: blob: 'unsafe-inline' 'unsafe-eval';
-img-src * data: blob:;
-script-src * 'unsafe-inline' 'unsafe-eval';
-style-src * 'unsafe-inline';
-font-src * data:;
-connect-src *;
-">
+  <!-- CSP: cabeçalho no vercel.json (segurança 2026-12-25) -->
   
   <title>Cardápio — Flor de Lótus</title>
 
@@ -57,7 +50,7 @@ connect-src *;
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 
   <!-- Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../../assets/loader.css">
