@@ -5,21 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#d98f7a" />
   <meta name="description" content="Cadastre-se para pedidos mais rápidos — Flor de Lótus" />
-  <meta http-equiv="Content-Security-Policy" content="
-default-src * data: blob: 'unsafe-inline' 'unsafe-eval';
-img-src * data: blob:;
-script-src * 'unsafe-inline' 'unsafe-eval';
-style-src * 'unsafe-inline';
-font-src * data:;
-connect-src *;
-">
+  <!-- CSP: cabeçalho no vercel.json (segurança 2026-12-25) -->
 
   <title>Bem-vindo — Flor de Lótus</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
   <style>
     /* ── Tokens ── */
@@ -313,6 +306,7 @@ connect-src *;
         <label for="inp-phone">WhatsApp (opcional)</label>
         <input id="inp-phone" type="tel" placeholder="(11) 99999-9999"
                autocomplete="tel" inputmode="tel" maxlength="20" />
+        <p class="location-hint" id="phone-hint" hidden></p>
       </div>
 
       <!-- Endereço com botão de geolocalização -->
@@ -383,7 +377,7 @@ connect-src *;
 
       <div class="field">
         <label for="inp-notes">Outras observações (opcional)</label>
-        <textarea id="inp-notes"
+        <textarea id="inp-notes" maxlength="300"
                   placeholder="Ex: sem molho shoyu, pouca pimenta..."></textarea>
       </div>
 
@@ -444,6 +438,16 @@ connect-src *;
 
     /* ── Dados temporários ── */
     let userData = { name: '', phone: '', address: '', allergies: [], notes: '' };
+
+    /* WhatsApp brasileiro: DDD válido + celular de 9 dígitos (aceita +55/máscara) */
+    function formatWhatsAppBR(value) {
+      const DDDS = [11,12,13,14,15,16,17,18,19,21,22,24,27,28,31,32,33,34,35,37,38,41,42,43,44,45,46,47,48,49,51,53,54,55,61,62,63,64,65,66,67,68,69,71,73,74,75,77,79,81,82,83,84,85,86,87,88,89,91,92,93,94,95,96,97,98,99];
+      let d = String(value || '').replace(/\D/g, '');
+      if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
+      if (d.length !== 11 || !DDDS.includes(Number(d.slice(0, 2))) || d[2] !== '9') return null;
+      if (/^(\d)\1{10}$/.test(d)) return null;
+      return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    }
 
     /* ── Helpers DOM ── */
     const $        = id => document.getElementById(id);
@@ -556,8 +560,20 @@ connect-src *;
         setTimeout(() => $('inp-name').style.borderColor = '', 2000);
         return;
       }
+      const phoneRaw = $('inp-phone').value.trim();
+      const phoneFmt = phoneRaw ? formatWhatsAppBR(phoneRaw) : '';
+      if (phoneRaw && !phoneFmt) {
+        const hint = $('phone-hint');
+        hint.hidden = false;
+        hint.textContent = 'Confira o WhatsApp: DDD + número com 9 dígitos, ex.: (11) 99999-9999 — ou deixe em branco.';
+        hint.className = 'location-hint error';
+        $('inp-phone').focus();
+        $('inp-phone').style.borderColor = 'var(--red)';
+        setTimeout(() => $('inp-phone').style.borderColor = '', 2500);
+        return;
+      }
       userData.name    = name;
-      userData.phone   = $('inp-phone').value.trim();
+      userData.phone   = phoneFmt || '';
       userData.address = $('inp-addr').value.trim();
       goTo(1);
     });

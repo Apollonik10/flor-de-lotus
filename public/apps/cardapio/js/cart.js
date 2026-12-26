@@ -6,7 +6,7 @@
 ═══════════════════════════════════════════════════ */
 
 import { state, dom, persistData } from './state.js';
-import { formatPrice }             from './utils.js';
+import { formatPrice, formatWhatsAppBR } from './utils.js';
 import { showToast }               from './toast.js';
 
 import {
@@ -381,8 +381,9 @@ function readCheckout() {
     document.getElementById('coName')?.focus();
     return null;
   }
-  if (phone.replace(/\D/g, '').length < 10) {
-    showToast('Informe um WhatsApp válido com DDD 🙂', 'warning');
+  const phoneFmt = formatWhatsAppBR(phone);
+  if (!phoneFmt) {
+    showToast('Confira seu WhatsApp: DDD + número com 9 dígitos, ex.: (11) 99999-9999 🙂', 'warning');
     document.getElementById('coPhone')?.focus();
     return null;
   }
@@ -391,7 +392,7 @@ function readCheckout() {
     document.getElementById('coAddress')?.focus();
     return null;
   }
-  return { name, phone, address, notes, deliveryType };
+  return { name, phone: phoneFmt, address, notes, deliveryType };
 }
 
 /* ── Enviar pedido WhatsApp ── */
