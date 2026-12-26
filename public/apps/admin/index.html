@@ -274,12 +274,12 @@
   <h1>Admin Lótus</h1>
   <p>Digite o PIN de acesso</p>
   <div class="pin-input">
-    <input type="password" id="pin1" maxlength="1" inputmode="numeric" />
-    <input type="password" id="pin2" maxlength="1" inputmode="numeric" />
-    <input type="password" id="pin3" maxlength="1" inputmode="numeric" />
-    <input type="password" id="pin4" maxlength="1" inputmode="numeric" />
-    <input type="password" id="pin5" maxlength="1" inputmode="numeric" />
-    <input type="password" id="pin6" maxlength="1" inputmode="numeric" />
+    <input type="password" id="pin1" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+    <input type="password" id="pin2" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+    <input type="password" id="pin3" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+    <input type="password" id="pin4" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+    <input type="password" id="pin5" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+    <input type="password" id="pin6" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
   </div>
   <button class="pin-btn" id="btnVerify" onclick="verifyPin()">Entrar</button>
   <p class="pin-error" id="pinError"></p>
@@ -451,7 +451,7 @@
       <div class="report-card" style="margin-bottom:1rem">
         <div class="report-card-title"><i class="fas fa-ticket"></i> <span id="couponFormTitle">Novo cupom</span></div>
         <div class="form-grid">
-          <div class="form-field"><label>Código</label><input type="text" id="couponCode" placeholder="BEMVINDO10" style="text-transform:uppercase"></div>
+          <div class="form-field"><label>Código</label><input type="text" id="couponCode" maxlength="20" placeholder="BEMVINDO10" style="text-transform:uppercase"></div>
           <div class="form-field"><label>Desconto (%)</label><input type="number" id="couponPercent" min="1" max="100" step="1" placeholder="10"></div>
           <div class="form-field"><label>Pedido mínimo (R$)</label><input type="number" id="couponMin" min="0" step="0.01" placeholder="0"></div>
           <div class="form-field"><label>Limite de usos</label><input type="number" id="couponMaxUses" min="1" step="1" placeholder="sem limite"></div>
@@ -488,7 +488,7 @@
           </div>
           <div style="margin-top:1.5rem">
             <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:8px; text-transform:uppercase; font-weight:600">Mensagem de Alerta (Banner)</label>
-            <textarea id="configBannerMsg" style="width:100%; background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:10px; color:var(--text); resize:none; height:80px; font-family:inherit" placeholder="Ex: Hoje entregas grátis!"></textarea>
+            <textarea id="configBannerMsg" maxlength="200" style="width:100%; background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:10px; color:var(--text); resize:none; height:80px; font-family:inherit" placeholder="Ex: Hoje entregas grátis!"></textarea>
             <button class="btn btn-primary" style="margin-top:10px; width:100%" onclick="saveBannerMsg()">Salvar Mensagem</button>
           </div>
         </div>
@@ -514,7 +514,7 @@
     
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">NOME DO PRODUTO</label>
-      <input type="text" id="editProdName" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      <input type="text" id="editProdName" maxlength="80" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
     </div>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px">
@@ -544,17 +544,17 @@
 
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">URL DA IMAGEM</label>
-      <input type="text" id="editProdImage" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      <input type="text" id="editProdImage" maxlength="500" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
     </div>
 
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">PORÇÃO / DESC. CURTA</label>
-      <input type="text" id="editProdPortion" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      <input type="text" id="editProdPortion" maxlength="40" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
     </div>
 
     <div style="margin-bottom:1.5rem">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">DESCRIÇÃO COMPLETA</label>
-      <textarea id="editProdDesc" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; resize:none; height:80px; font-family:inherit"></textarea>
+      <textarea id="editProdDesc" maxlength="500" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; resize:none; height:80px; font-family:inherit"></textarea>
     </div>
 
     <div style="display:flex; gap:10px">
@@ -585,12 +585,12 @@
     
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">NOME</label>
-      <input type="text" id="editCatName" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      <input type="text" id="editCatName" maxlength="60" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
     </div>
 
     <div style="margin-bottom:12px">
       <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:4px">ÍCONE (FONT AWESOME)</label>
-      <input type="text" id="editCatIcon" placeholder="fa-fish" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
+      <input type="text" id="editCatIcon" maxlength="40" placeholder="fa-fish" style="width:100%; background:var(--bg2); border:1px solid var(--border); padding:10px; color:var(--text); border-radius:8px; font-family:inherit">
     </div>
 
     <div style="margin-bottom:1.5rem">
@@ -897,7 +897,7 @@
             ${notes ? `<div class="order-section"><div class="order-section-label">Observações</div><div style="color:var(--yellow)">${esc(notes)}</div></div>` : ''}
 
             <div id="rejection-${oid}" class="rejection-wrap" style="display:none; margin-top:10px; background:rgba(255,0,0,0.05); padding:10px; border-radius:8px">
-              <textarea id="reason-${oid}" class="rejection-input" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px; border-radius:6px; margin-bottom:8px" placeholder="Motivo do cancelamento..."></textarea>
+              <textarea id="reason-${oid}" maxlength="300" class="rejection-input" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px; border-radius:6px; margin-bottom:8px" placeholder="Motivo do cancelamento..."></textarea>
               <div style="display:flex; gap:8px">
                 <button class="btn" onclick="toggleRejection('${oid}', false)">Voltar</button>
                 <button class="btn btn-remove" style="flex:1" onclick="confirmRejection('${oid}')">Confirmar</button>
