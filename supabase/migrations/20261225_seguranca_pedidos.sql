@@ -15,7 +15,10 @@
 --      Item que não existe ou está inativo → pedido recusado.
 --   2. Limite de pedidos por aparelho (10 por hora) contra
 --      enxurrada de pedidos falsos no admin.
---   3. Fidelidade só conta pedido PAGO ou ENTREGUE (antes contava
+--   3. WhatsApp do cliente validado no servidor (DDD válido +
+--      celular de 9 dígitos começando com 9, aceita +55/máscara;
+--      grava normalizado). Nome/endereço/observações com teto.
+--   4. Fidelidade só conta pedido PAGO ou ENTREGUE (antes contava
 --      pedido pendente). A contagem passa a ser automática quando
 --      o admin marca o pedido como pago/entregue (trigger), e a
 --      RPC register_loyalty_order continua existindo com a mesma
@@ -62,6 +65,7 @@ declare
   v_coupon     record;
   v_coupon_code text := nullif(upper(trim(coalesce(p_coupon_code, ''))), '');
   v_recent     integer;
+  v_phone      text := regexp_replace(coalesce(p_client_phone, ''), '\D', '', 'g');
 begin
   if p_device_id is null or length(p_device_id) < 8 or length(p_device_id) > 64 then
     raise exception 'device_id inválido';
@@ -76,6 +80,27 @@ begin
   if coalesce(p_delivery_type, 'entrega') not in ('entrega', 'retirada') then
     raise exception 'tipo de entrega inválido';
   end if;
+  if length(trim(coalesce(p_client_name, ''))) = 0
+     or length(p_client_name) > 120
+     or length(coalesce(p_client_address, '')) > 300
+     or length(coalesce(p_notes, '')) > 500 then
+    raise exception 'dados do pedido inválidos';
+  end if;
+
+  -- WhatsApp brasileiro válido: DDD real + celular 9XXXXXXXX.
+  if length(v_phone) in (12, 13) and left(v_phone, 2) = '55' then
+    v_phone := substr(v_phone, 3);
+  end if;
+  if v_phone !~ '^[1-9][0-9]9[0-9]{8}$'
+     or left(v_phone, 2)::integer not in (
+       11,12,13,14,15,16,17,18,19,21,22,24,27,28,31,32,33,34,35,37,38,
+       41,42,43,44,45,46,47,48,49,51,53,54,55,61,62,63,64,65,66,67,68,69,
+       71,73,74,75,77,79,81,82,83,84,85,86,87,88,89,91,92,93,94,95,96,97,98,99)
+     or v_phone ~ '^(\d)\1{10}$' then
+    raise exception 'WhatsApp inválido: informe DDD + número com 9 dígitos';
+  end if;
+  v_phone := '(' || left(v_phone, 2) || ') ' || substr(v_phone, 3, 5)
+             || '-' || substr(v_phone, 8, 4);
 
   -- Limite simples contra enxurrada de pedidos falsos.
   select count(*) into v_recent
@@ -173,7 +198,7 @@ begin
   ) values (
     p_device_id,
     left(coalesce(p_client_name, ''), 120),
-    left(coalesce(p_client_phone, ''), 30),
+    v_phone,
     left(coalesce(p_client_address, ''), 300),
     v_items,
     v_total,
